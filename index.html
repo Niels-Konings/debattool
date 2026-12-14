@@ -354,7 +354,7 @@ button.hex:active{transform:translate(3px,3px)}
 /* Vast per app. APP_VERSION gaat bij elke oplevering omhoog, samen met sw.js. */
 const APP_ID = 'debattool';
 const APP_NAME = 'DebatUnie Debat Tool';
-const APP_VERSION = '0.2.3';
+const APP_VERSION = '0.2.4';
 const BASE = '/debattool/';
 const LS_KEY = APP_ID + '.data';
 const DIAG_KEY = APP_ID + '.diag';
@@ -488,7 +488,7 @@ function defaultFormat(key) {
 function defaults() {
   return {
     dataVersion: DATA_VERSION, createdAt: Date.now(), updatedAt: 0,
-    settings: { theme: 'system', sound: true, vibrate: true, bg: 'default', jurySec: 900, phone: DEFAULT_PHONE, quotesLink: DEFAULT_QUOTES_LINK },
+    settings: { theme: 'system', sound: true, bg: 'default', jurySec: 900, phone: DEFAULT_PHONE, quotesLink: DEFAULT_QUOTES_LINK },
     formats: { hogerhuis: defaultFormat('hogerhuis'), middenhuis: defaultFormat('middenhuis') },
     active: null
   };
@@ -660,7 +660,7 @@ function toast(msg, undo) {
   toastTimer = setTimeout(() => t.classList.remove('show'), undo ? 5000 : 2200);
 }
 
-/* Signalen: knipperen, trillen en geluid */
+/* Signalen: knipperen en geluid */
 let AC = null;
 function audio() {
   try {
@@ -689,21 +689,10 @@ function flash() {
   const f = $('#flash');
   f.classList.remove('fire'); void f.offsetWidth; f.classList.add('fire');
 }
-/* Geeft terug of de telefoon het trilsignaal heeft aangenomen. */
-function vibrate(pattern) {
-  if (!DB.settings.vibrate || typeof navigator.vibrate !== 'function') return false;
-  try {
-    const ok = navigator.vibrate(pattern);
-    if (!ok) diag('Trillen geweigerd door de browser');
-    return ok;
-  } catch (e) { diag('Trillen: ' + e.message); return false; }
-}
 function signal(kind) {
   const long = kind === 'long';
   flash();
-  const vibed = vibrate(long ? [500, 150, 500, 150, 500] : [200, 120, 200, 120, 200]);
   if (DB.settings.sound) beep(1, long ? 0.6 : 0.25, long ? 660 : 990);
-  return vibed;
 }
 addEventListener('pointerdown', () => { if (DB.settings.sound) audio(); }, { passive: true });
 
@@ -1271,14 +1260,7 @@ function openSettings() {
     },
     signalen: () => [h('section', { class: 'card panel' },
       row('Geluid', 'Bij 2:00, 1:00, 0:30, 0:10 en overtime', switchBtn(s.sound, 'Geluid', v => { s.sound = v; save(); if (v) beep(1, 0.12, 990); })),
-      row('Trillen', 'Telefoon op trillen, niet op stil', switchBtn(s.vibrate, 'Trillen', v => { s.vibrate = v; save(); })),
-      row('Signaal testen', null, h('button', { class: 'btn', type: 'button', onclick: () => {
-        const ok = signal('short');
-        if (!s.vibrate) toast('Trillen staat uit in de app');
-        else if (typeof navigator.vibrate !== 'function') toast('Deze browser kan niet trillen');
-        else if (!ok) toast('Je telefoon weigert het trillen');
-        else toast('Trilsignaal verstuurd');
-      } }, 'Testen')))],
+      row('Signaal testen', null, h('button', { class: 'btn', type: 'button', onclick: () => signal('short') }, 'Testen')))],
     debat: () => [h('section', { class: 'card panel' }, ...Object.keys(FORMAT_DEFAULTS).map(key =>
       row(DB.formats[key].name, fmtSummary(DB.formats[key]), h('button', { class: 'btn', type: 'button', onclick: () => openFormatEditor(key, drawBody) }, 'Aanpassen'))))],
     contact: () => {
