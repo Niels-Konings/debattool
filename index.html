@@ -1,0 +1,1516 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1430" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Timer en jurytool voor Hogerhuis- en Middenhuisdebatten van de DebatUnie">
+<link rel="manifest" href="/debattool/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/debattool/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/debattool/icons/apple-touch-icon.png">
+<link rel="preload" href="/debattool/fonts/antonio.woff2" as="font" type="font/woff2" crossorigin>
+<title>DebatUnie Debat Tool</title>
+<style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (spec 2026-12-14, from the DebatUnie logo file)
+ * paper: oklch(97.4% 0.01 262) · accent: oklch(40.5% 0.157 265) · display: Antonio · body: Hanken Grotesk
+ * nav: top bar per screen · signature: the debate clock, a ring with its four signal ticks and the turn strip · states: ready, running, paused, warning, overtime, resume, empty
+ * axes: light/display-condensed/chromatic-blue · posture: tool · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R3 V4 · weakest: R, the home tiles lean on one card recipe; the clock screens carry the character instead */
+/* Hallmark · waive 39b: the home tiles are whole-card navigation targets sized to their content, not controls */
+/* Hallmark · answered F4: .btn is an outline on the surface colour; .btn.primary and .go are the filled action, one per screen */
+
+@font-face{font-family:"Antonio";src:url("fonts/antonio.woff2") format("woff2");font-weight:100 700;font-display:swap}
+@font-face{font-family:"Hanken Grotesk";src:url("fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:swap}
+
+:root{
+  color-scheme:light;
+  --space-2xs:4px; --space-xs:8px; --space-sm:12px; --space-md:16px; --space-lg:24px; --space-xl:40px;
+  --text-xs:.75rem; --text-sm:.875rem; --text-md:1rem; --text-lg:1.125rem; --text-xl:1.35rem; --text-2xl:1.6rem; --text-3xl:2.1rem;
+  --ease-out:cubic-bezier(.16,1,.3,1); --ease-in-out:cubic-bezier(.65,0,.35,1);
+  --dur-micro:120ms; --dur-short:220ms; --dur-long:420ms;
+  --z-raised:10; --z-flash:300; --z-confetti:350; --z-modal:400; --z-toast:500;
+  --radius-sm:10px; --radius-md:14px; --radius-lg:22px; --radius-pill:999px;
+  --font-display:"Antonio","Arial Narrow",ui-sans-serif,sans-serif;
+  --font-body:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --font-mono:ui-monospace,"Cascadia Mono",monospace;
+  --clear:transparent;
+
+  /* Merkkleuren uit het DebatUnie-logo */
+  --brand-blue:oklch(40.5% 0.157 265);
+  --brand-green:oklch(60% 0.145 145);
+  --brand-teal:oklch(60.6% 0.099 217);
+
+  /* Licht */
+  --color-paper:oklch(97.4% 0.01 262);
+  --color-paper-2:oklch(94.2% 0.018 262);
+  --color-paper-3:oklch(90.6% 0.026 262);
+  --color-surface:oklch(99.4% 0.004 262);
+  --color-ink:oklch(22% 0.07 266);
+  --color-ink-2:oklch(34% 0.06 266);
+  --color-muted:oklch(46% 0.045 264);
+  --color-rule:oklch(87% 0.024 262);
+  --color-accent:var(--brand-blue);
+  --color-accent-ink:oklch(99% 0.004 262);
+  --color-focus:oklch(55% 0.19 255);
+  --role-prop:oklch(50% 0.14 146);
+  --role-opp:oklch(44% 0.16 265);
+  --role-open:oklch(50% 0.1 217);
+  --role-overleg:oklch(52% 0.12 62);
+  --role-jury:var(--brand-blue);
+  --role-ink:oklch(99% 0.004 262);
+  --tint-amount:12%;
+  --warn:oklch(90% 0.18 100);
+  --over:oklch(53% 0.21 27);
+  --over-ink:oklch(99% 0.004 262);
+  --scrim:oklch(15% 0.04 266 / .55);
+  --bg-veil:oklch(97.4% 0.01 262 / .8);
+  --glass:oklch(99.4% 0.004 262 / .84);
+  --glow-a:oklch(60% 0.145 145 / .15);
+  --glow-b:oklch(40.5% 0.157 265 / .14);
+  --shadow-sheet:0 -18px 40px -24px oklch(22% 0.07 266 / .45);
+  --shadow-knob:0 1px 3px oklch(22% 0.07 266 / .35);
+  --confetti-1:oklch(60% 0.145 145); --confetti-2:oklch(45% 0.16 265); --confetti-3:oklch(66% 0.1 217); --confetti-4:oklch(82% 0.16 85);
+  --confetti-5:oklch(68% 0.18 25); --confetti-6:oklch(80% 0.13 150); --confetti-7:oklch(72% 0.12 255); --confetti-8:oklch(88% 0.15 100);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --color-paper:oklch(17.5% 0.048 266); --color-paper-2:oklch(21.5% 0.055 266); --color-paper-3:oklch(27% 0.06 266);
+    --color-surface:oklch(21.5% 0.055 266); --color-ink:oklch(96.5% 0.008 262); --color-ink-2:oklch(87% 0.02 262);
+    --color-muted:oklch(75% 0.035 262); --color-rule:oklch(32% 0.05 266);
+    --color-accent:oklch(73% 0.13 258); --color-accent-ink:oklch(17% 0.05 266); --color-focus:oklch(82% 0.12 210);
+    --role-prop:oklch(75% 0.16 146); --role-opp:oklch(73% 0.13 258); --role-open:oklch(78% 0.1 210); --role-overleg:oklch(82% 0.14 75);
+    --role-jury:oklch(73% 0.13 258); --role-ink:oklch(17% 0.05 266); --tint-amount:19%;
+    --over:oklch(50% 0.2 27); --scrim:oklch(8% 0.03 266 / .66); --bg-veil:oklch(17.5% 0.048 266 / .74);
+    --glass:oklch(21.5% 0.055 266 / .82); --glow-a:oklch(60% 0.145 145 / .2); --glow-b:oklch(52% 0.16 262 / .3);
+    --shadow-sheet:0 -18px 40px -20px oklch(5% 0.02 266 / .9); --shadow-knob:0 1px 3px oklch(5% 0.02 266 / .6);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --color-paper:oklch(17.5% 0.048 266); --color-paper-2:oklch(21.5% 0.055 266); --color-paper-3:oklch(27% 0.06 266);
+  --color-surface:oklch(21.5% 0.055 266); --color-ink:oklch(96.5% 0.008 262); --color-ink-2:oklch(87% 0.02 262);
+  --color-muted:oklch(75% 0.035 262); --color-rule:oklch(32% 0.05 266);
+  --color-accent:oklch(73% 0.13 258); --color-accent-ink:oklch(17% 0.05 266); --color-focus:oklch(82% 0.12 210);
+  --role-prop:oklch(75% 0.16 146); --role-opp:oklch(73% 0.13 258); --role-open:oklch(78% 0.1 210); --role-overleg:oklch(82% 0.14 75);
+  --role-jury:oklch(73% 0.13 258); --role-ink:oklch(17% 0.05 266); --tint-amount:19%;
+  --over:oklch(50% 0.2 27); --scrim:oklch(8% 0.03 266 / .66); --bg-veil:oklch(17.5% 0.048 266 / .74);
+  --glass:oklch(21.5% 0.055 266 / .82); --glow-a:oklch(60% 0.145 145 / .2); --glow-b:oklch(52% 0.16 262 / .3);
+  --shadow-sheet:0 -18px 40px -20px oklch(5% 0.02 266 / .9); --shadow-knob:0 1px 3px oklch(5% 0.02 266 / .6);
+}
+:root{--role:var(--color-accent)}
+:root[data-role="prop"]{--role:var(--role-prop)}
+:root[data-role="opp"]{--role:var(--role-opp)}
+:root[data-role="open"]{--role:var(--role-open)}
+:root[data-role="overleg"]{--role:var(--role-overleg)}
+:root[data-role="jury"]{--role:var(--role-jury)}
+
+/* Basis */
+*,*::before,*::after{box-sizing:border-box}
+html,body{overflow-x:clip;margin:0}
+html{-webkit-text-size-adjust:100%;background:var(--color-paper);scrollbar-color:var(--color-muted) var(--color-paper)}
+::selection{background:color-mix(in oklab,var(--color-accent) 25%,var(--clear));color:var(--color-ink)}
+body{min-height:100dvh;color:var(--color-ink);font-family:var(--font-body);font-size:var(--text-md);line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:var(--clear)}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+h1,h2,h3{margin:0;font-family:var(--font-display);font-weight:600;line-height:1.05;letter-spacing:0;overflow-wrap:break-word;min-width:0;color:inherit}
+p{margin:0}
+img,svg{display:block}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Achtergrondlagen: merkgloed, eigen foto, rolkleur */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(110% 55% at 105% -8%,var(--glow-b),var(--clear) 62%),radial-gradient(90% 50% at -15% 108%,var(--glow-a),var(--clear) 60%)}
+.bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bg.has-img img{opacity:1;animation:fadein var(--dur-long) var(--ease-out)}
+@keyframes fadein{from{opacity:0}}
+.bg.has-img::after{content:"";position:absolute;inset:0;background:var(--bg-veil)}
+.tint{position:fixed;inset:0;z-index:0;pointer-events:none;background:color-mix(in oklab,var(--role) var(--tint-amount),var(--clear));opacity:0;transition:opacity var(--dur-short) var(--ease-out),background-color var(--dur-short) var(--ease-out)}
+:root[data-role] .tint{opacity:1}
+:root[data-over] .tint{background:var(--over);opacity:1}
+.flash{position:fixed;inset:0;z-index:var(--z-flash);pointer-events:none;background:var(--warn);opacity:0}
+.flash.go{animation:flash 1.3s linear}
+@keyframes flash{0%,30%,63%,100%{opacity:0}12%,45%,78%{opacity:.82}}
+
+.app{position:relative;z-index:1;max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+:root[data-over] .app{color:var(--over-ink)}
+.screen{flex:1;display:flex;flex-direction:column;min-height:100dvh;padding:0 var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom,0px))}
+
+/* Bovenbalk */
+.bar{display:flex;align-items:center;gap:var(--space-xs);padding:calc(var(--space-sm) + env(safe-area-inset-top,0px)) 0 var(--space-xs)}
+.bar .titles{flex:1;min-width:0}
+.bar h1{font-size:var(--text-xl)}
+.bar .sub{font-size:var(--text-sm);color:var(--color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-over] .bar .sub{color:var(--over-ink)}
+.ib{flex:0 0 auto;width:44px;height:44px;border-radius:var(--radius-sm);display:grid;place-items:center;background:color-mix(in oklab,currentColor 7%,var(--clear));transition:background-color var(--dur-micro),transform var(--dur-micro)}
+@media (hover:hover){.ib:hover{background:color-mix(in oklab,currentColor 13%,var(--clear))}}
+.ib:active{transform:scale(.94)}
+.ib:disabled{opacity:.45;cursor:not-allowed}
+.pill{flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;gap:var(--space-2xs);padding:0 var(--space-md) 0 var(--space-sm);border-radius:var(--radius-pill);font-size:var(--text-sm);font-weight:700;background:var(--role);color:var(--role-ink);transition:background-color var(--dur-micro),color var(--dur-micro),transform var(--dur-micro)}
+.pill.off{background:color-mix(in oklab,currentColor 9%,var(--clear));color:inherit}
+:root[data-over] .pill:not(.off){background:var(--over-ink);color:var(--over)}
+.pill:active{transform:scale(.96)}
+@media (hover:hover){.pill:hover{filter:brightness(1.06)}}
+
+/* Knoppen */
+.btn{min-height:48px;padding:0 var(--space-md);border-radius:var(--radius-md);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-xs);font-weight:700;text-decoration:none;background:var(--color-surface);border:1px solid var(--color-rule);transition:background-color var(--dur-micro),border-color var(--dur-micro),transform var(--dur-micro),opacity var(--dur-micro)}
+@media (hover:hover){.btn:hover{border-color:color-mix(in oklab,var(--color-ink) 30%,var(--color-rule))}}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.primary{background:var(--color-accent);color:var(--color-accent-ink);border-color:var(--clear)}
+.btn.danger{color:var(--over);border-color:currentColor;background:var(--clear)}
+.btn.ghost{background:var(--clear);border-color:var(--clear)}
+.has-bg .btn:not(.primary):not(.danger):not(.ghost){background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+/* Startscherm */
+.brand{flex:1;display:flex;align-items:center;gap:var(--space-sm);min-width:0}
+.brand img{width:46px;height:46px;border-radius:12px}
+.wordmark{font-family:var(--font-display);font-size:var(--text-2xl);font-weight:600;line-height:1}
+.brand-sub{font-size:var(--text-sm);color:var(--color-muted);line-height:1.3}
+.home-main{flex:1;display:flex;flex-direction:column;gap:var(--space-md);padding-top:var(--space-sm)}
+.home-title{font-size:var(--text-3xl);margin-top:var(--space-xs)}
+.tile{position:relative;display:flex;flex-direction:column;gap:var(--space-sm);width:100%;text-align:left;padding:var(--space-md);border-radius:var(--radius-lg);background:var(--color-surface);border:1px solid var(--color-rule);transition:border-color var(--dur-micro),transform var(--dur-micro)}
+.has-bg .tile{background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+@media (hover:hover){.tile:hover{border-color:color-mix(in oklab,var(--color-ink) 28%,var(--color-rule))}}
+.tile:active{transform:scale(.985)}
+.tile-head{display:flex;align-items:center;gap:var(--space-sm)}
+.tile-ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto;background:color-mix(in oklab,var(--color-accent) 13%,var(--clear));color:var(--color-accent)}
+.tile-t{flex:1;min-width:0}
+.tile h2{font-size:var(--text-2xl)}
+.tile .meta{font-size:var(--text-sm);color:var(--color-muted)}
+.tile .chev{color:var(--color-muted)}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-sm)}
+.tools .tile{gap:var(--space-xs)}
+.tools .tile h2{font-size:var(--text-xl)}
+.group-label{font-size:var(--text-sm);font-weight:700;color:var(--color-muted)}
+.contact{display:flex;flex-direction:column;gap:var(--space-xs);margin-top:auto;padding-top:var(--space-sm)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-sm)}
+.row2 .btn,.contact > .btn{width:100%}
+.version{text-align:center;font-size:var(--text-xs);color:var(--color-muted);padding:var(--space-sm) 0 var(--space-xs)}
+.resume{display:flex;flex-direction:column;gap:var(--space-sm);padding:var(--space-md);border-radius:var(--radius-lg);background:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface))}
+.resume p{font-size:var(--text-sm);color:var(--color-ink-2)}
+.resume strong{display:block;font-size:var(--text-lg);color:var(--color-ink)}
+
+/* Beurtenstrip */
+.strip{display:flex;gap:var(--space-2xs);align-items:center;width:100%}
+.seg{flex-basis:0;min-width:5px;height:6px;border-radius:3px;background:var(--seg-c);transition:opacity var(--dur-short),transform var(--dur-short) var(--ease-out)}
+.seg.r-prop{--seg-c:var(--role-prop)} .seg.r-opp{--seg-c:var(--role-opp)} .seg.r-open{--seg-c:var(--role-open)} .seg.r-overleg{--seg-c:var(--role-overleg)}
+.seg.later{opacity:.32}
+.seg.now{transform:scaleY(1.75)}
+:root[data-over] .seg{--seg-c:var(--over-ink)}
+
+/* Timerscherm */
+.turn{text-align:center;padding:var(--space-sm) 0 0}
+.turn h2{font-size:clamp(1.7rem,8vw,2.3rem);margin:0 auto;max-width:18ch;text-wrap:balance}
+.turn .role{margin-top:var(--space-2xs);font-size:var(--text-sm);font-weight:700;color:var(--role)}
+:root[data-over] .turn .role{color:var(--over-ink)}
+.clock{flex:1;display:grid;place-items:center;padding:var(--space-sm) 0;min-height:0}
+.ring{--ring:min(82vw,44dvh,380px);position:relative;width:var(--ring);aspect-ratio:1}
+.ring svg{width:100%;height:100%}
+.ring .track{stroke:color-mix(in oklab,currentColor 13%,var(--clear))}
+.ring .arc{stroke:var(--role)}
+.ring .mark{stroke:currentColor;opacity:.5;transition:opacity var(--dur-short)}
+.ring .mark.past{opacity:.15}
+:root[data-over] .ring .arc,:root[data-over] .ring .mark{opacity:0}
+.ring .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-2xs)}
+.digits{font-family:var(--font-display);font-weight:600;font-size:calc(var(--ring) * .34);line-height:1;font-variant-numeric:tabular-nums;transform-origin:center}
+.state{font-size:var(--text-sm);font-weight:700;color:var(--color-muted);font-variant-numeric:tabular-nums}
+:root[data-over] .state{color:var(--over-ink)}
+.pulse{animation:pulse 1s var(--ease-in-out) infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.next{text-align:center;font-size:var(--text-sm);color:var(--color-muted);min-height:1.5em;margin-bottom:var(--space-sm)}
+.next strong{color:var(--color-ink);font-weight:700}
+:root[data-over] .next,:root[data-over] .next strong{color:var(--over-ink)}
+.stripbox{display:flex;flex-direction:column;gap:var(--space-xs);margin-bottom:var(--space-md)}
+.controls{display:flex;flex-direction:column;gap:var(--space-sm)}
+.ctl-row{display:flex;gap:var(--space-sm)}
+.ctl-row > *{flex:1}
+.ctl-row .reset{flex:0 0 auto;min-width:110px}
+.go{min-height:64px;font-size:var(--text-lg);border-radius:var(--radius-lg);background:var(--role);color:var(--role-ink);border-color:var(--clear)}
+:root[data-over] .go{background:var(--over-ink);color:var(--over)}
+:root[data-over] .controls .btn:not(.go){background:color-mix(in oklab,var(--over-ink) 14%,var(--clear));border-color:color-mix(in oklab,var(--over-ink) 30%,var(--clear));color:var(--over-ink)}
+
+/* Open Fase */
+.of-clock{text-align:center;padding:var(--space-xs) 0 var(--space-sm)}
+.of-clock h2{font-size:var(--text-2xl);color:var(--role)}
+:root[data-over] .of-clock h2{color:var(--over-ink)}
+.of-clock .digits{font-size:clamp(4rem,22vw,6.25rem)}
+.bar-prog{height:6px;border-radius:3px;background:color-mix(in oklab,currentColor 13%,var(--clear));overflow:hidden;margin:var(--space-xs) auto 0;max-width:280px}
+.bar-prog span{display:block;height:100%;width:100%;background:var(--role);transform-origin:left;transform:scaleX(1)}
+:root[data-over] .bar-prog span{opacity:0}
+.sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-sm);flex:1;align-items:stretch}
+.side{--side:var(--role-prop);display:flex;flex-direction:column;gap:var(--space-xs)}
+.side.opp{--side:var(--role-opp)}
+.side-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-xs);padding:0 var(--space-2xs) var(--space-2xs);border-bottom:2px solid var(--side)}
+:root[data-over] .side-head{border-color:var(--over-ink)}
+.side-head .name{font-weight:700;font-size:var(--text-sm);color:var(--side)}
+:root[data-over] .side-head .name{color:var(--over-ink)}
+.side-head .tot{font-family:var(--font-display);font-size:var(--text-2xl);font-weight:600;font-variant-numeric:tabular-nums}
+.spk{flex:1 1 52px;max-height:80px;display:flex;align-items:center;gap:var(--space-xs);min-height:52px;padding:0 var(--space-sm);border-radius:var(--radius-md);background:var(--color-surface);border:1px solid var(--color-rule);text-align:left;transition:background-color var(--dur-micro),border-color var(--dur-micro),transform var(--dur-micro)}
+.has-bg .spk{background:var(--glass)}
+.spk:active{transform:scale(.97)}
+@media (hover:hover){.spk:hover{border-color:var(--side)}}
+.spk .n{font-family:var(--font-display);font-size:var(--text-2xl);font-weight:600;width:1.1em}
+.spk .cnt{flex:1;font-size:var(--text-sm);color:var(--color-muted);font-variant-numeric:tabular-nums}
+.spk .live{font-family:var(--font-display);font-size:var(--text-xl);font-weight:600;font-variant-numeric:tabular-nums}
+.spk.on{background:var(--side);border-color:var(--clear);color:var(--role-ink)}
+.spk.on .cnt{color:var(--role-ink)}
+:root[data-over] .spk{background:color-mix(in oklab,var(--over-ink) 12%,var(--clear));border-color:color-mix(in oklab,var(--over-ink) 28%,var(--clear));color:var(--over-ink)}
+:root[data-over] .spk .cnt{color:var(--over-ink)}
+:root[data-over] .spk.on{background:var(--over-ink);color:var(--over)}
+:root[data-over] .spk.on .cnt{color:var(--over)}
+.hint{text-align:center;font-size:var(--text-sm);color:var(--color-muted);margin:var(--space-sm) 0}
+
+/* Juryberaad instellen */
+.setter{flex:1;display:flex;flex-direction:column;justify-content:center;gap:var(--space-lg);padding:var(--space-md) 0}
+.setter h2{font-size:var(--text-3xl);text-align:center}
+.dial{display:flex;align-items:flex-start;justify-content:center;gap:var(--space-xs)}
+.unit{display:flex;flex-direction:column;align-items:center;gap:var(--space-xs)}
+.unit input{width:2.3ch;font-family:var(--font-display);font-size:clamp(4.5rem,24vw,6.5rem);font-weight:600;line-height:1;text-align:center;background:var(--clear);border:0;border-radius:var(--radius-md);padding:0;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.unit input::-webkit-inner-spin-button,.unit input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.unit input:focus-visible{outline-offset:4px}
+.unit .lbl{font-size:var(--text-sm);color:var(--color-muted);font-weight:700}
+.unit .steps{display:flex;gap:var(--space-xs)}
+.colon{font-family:var(--font-display);font-size:clamp(4.5rem,24vw,6.5rem);font-weight:600;line-height:1}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-xs)}
+.chip{min-height:44px;padding:0 var(--space-md);border-radius:var(--radius-pill);font-weight:700;font-size:var(--text-sm);border:1px solid var(--color-rule);background:var(--color-surface);transition:background-color var(--dur-micro),transform var(--dur-micro)}
+.chip[aria-pressed="true"]{background:var(--color-accent);color:var(--color-accent-ink);border-color:var(--clear)}
+.chip:active{transform:scale(.96)}
+
+/* Rekenmachine */
+.calc{flex:1;display:flex;flex-direction:column;gap:var(--space-md);padding-top:var(--space-sm)}
+.readout{flex:1;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding:var(--space-md);border-radius:var(--radius-lg);background:var(--color-paper-2)}
+.has-bg .readout{background:var(--glass)}
+.readout .expr{font-size:var(--text-lg);color:var(--color-muted);min-height:1.5em;font-variant-numeric:tabular-nums}
+.readout .val{font-family:var(--font-display);font-size:clamp(4.5rem,26vw,7rem);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-xs)}
+.key{min-height:clamp(58px,9dvh,76px);border-radius:var(--radius-md);font-family:var(--font-display);font-size:var(--text-3xl);font-weight:600;background:var(--color-surface);border:1px solid var(--color-rule);display:grid;place-items:center;transition:background-color var(--dur-micro),transform var(--dur-micro)}
+.has-bg .key{background:var(--glass)}
+.key:active{transform:scale(.95)}
+.key.op{background:color-mix(in oklab,var(--color-accent) 14%,var(--color-surface));color:var(--color-accent);border-color:var(--clear)}
+.key.eq{grid-column:span 2;background:var(--color-accent);color:var(--color-accent-ink);border-color:var(--clear)}
+.key.clr{color:var(--over)}
+
+/* Debat afgerond */
+.done{flex:1;display:flex;flex-direction:column;justify-content:center;gap:var(--space-lg);text-align:center;padding:var(--space-lg) 0}
+.done h2{font-size:clamp(3rem,15vw,4.5rem)}
+.done .lead{font-size:var(--text-lg);color:var(--color-ink-2)}
+.quote{margin:0;padding:var(--space-lg) var(--space-md);border-radius:var(--radius-lg);background:var(--color-surface);border:1px solid var(--color-rule);text-align:left}
+.has-bg .quote{background:var(--glass)}
+.quote .qmark{font-family:var(--font-display);font-size:3.5rem;line-height:.6;color:var(--brand-green);height:.45em}
+.quote p{font-size:var(--text-lg);line-height:1.45}
+.quote cite{display:block;margin-top:var(--space-sm);font-style:normal;font-size:var(--text-sm);font-weight:700;color:var(--color-muted)}
+.done .btns{display:flex;flex-direction:column;gap:var(--space-sm)}
+.confetti{position:fixed;inset:0;z-index:var(--z-confetti);pointer-events:none;overflow:hidden}
+.cf{position:absolute;top:-4vh;width:10px;height:10px;background:var(--cf);animation:fall var(--d) linear var(--delay) both}
+.cf.round{border-radius:50%}
+.cf.c1{--cf:var(--confetti-1)} .cf.c2{--cf:var(--confetti-2)} .cf.c3{--cf:var(--confetti-3)} .cf.c4{--cf:var(--confetti-4)}
+.cf.c5{--cf:var(--confetti-5)} .cf.c6{--cf:var(--confetti-6)} .cf.c7{--cf:var(--confetti-7)} .cf.c8{--cf:var(--confetti-8)}
+@keyframes fall{from{transform:translate3d(0,-6vh,0) rotate(0)}to{transform:translate3d(var(--dx),110vh,0) rotate(var(--rot))}}
+
+/* Sheets, meldingen en instellingen */
+.scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;transition:opacity var(--dur-short)}
+.scrim.show{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:90%;overflow:auto;overscroll-behavior:contain;background:var(--color-surface);color:var(--color-ink);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:var(--space-lg) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom,0px));box-shadow:var(--shadow-sheet);transform:translateY(100%);transition:transform var(--dur-short) var(--ease-out)}
+.sheet.show{transform:none}
+.sheet h3{font-size:var(--text-2xl);margin-bottom:var(--space-xs)}
+.sheet-sub{color:var(--color-muted);margin-bottom:var(--space-sm)}
+.actions{display:flex;gap:var(--space-sm);justify-content:flex-end;flex-wrap:wrap;margin-top:var(--space-md);position:sticky;bottom:calc(-1 * (var(--space-md) + env(safe-area-inset-bottom,0px)));background:var(--color-surface);padding:var(--space-sm) 0 var(--space-xs)}
+.actions .btn{flex:1}
+.group{padding:var(--space-md) 0 var(--space-xs)}
+.group + .group{border-top:1px solid var(--color-rule)}
+.group > .group-label{margin-bottom:var(--space-xs)}
+.srow{display:flex;align-items:center;gap:var(--space-sm);min-height:56px;padding:var(--space-xs) 0}
+.srow .t{flex:1;min-width:0}
+.srow .t small{display:block;color:var(--color-muted);font-size:var(--text-sm);line-height:1.35}
+.srow .btn{flex:0 0 auto;min-height:44px;padding:0 var(--space-sm)}
+.seg-ctl{display:flex;gap:var(--space-xs)}
+.seg-ctl .btn{flex:1;min-height:44px;padding:0 var(--space-xs)}
+.field{display:flex;flex-direction:column;gap:var(--space-xs);padding:var(--space-xs) 0}
+.field label{font-weight:700;font-size:var(--text-sm)}
+.input{min-height:48px;width:100%;padding:0 var(--space-sm);border-radius:var(--radius-sm);border:1px solid var(--color-rule);background:var(--color-paper);font-size:var(--text-md)}
+.input:focus-visible{outline:2px solid var(--color-focus);outline-offset:-1px}
+.switch{flex:0 0 auto;width:60px;height:44px;display:grid;place-items:center}
+.switch .trk{position:relative;width:54px;height:32px;border-radius:var(--radius-pill);background:var(--color-paper-3);transition:background-color var(--dur-short)}
+.switch .trk::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--color-surface);box-shadow:var(--shadow-knob);transition:transform var(--dur-short) var(--ease-out)}
+.switch[aria-checked="true"] .trk{background:var(--color-accent)}
+.switch[aria-checked="true"] .trk::after{transform:translateX(22px)}
+.diag{font-family:var(--font-mono);font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--color-paper-2);border-radius:var(--radius-sm);padding:var(--space-sm);max-height:40vh;overflow:auto}
+.turns{display:flex;flex-direction:column;gap:var(--space-xs)}
+.trow{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:var(--space-xs);padding:var(--space-xs);border-radius:var(--radius-md);background:var(--color-paper);border:1px solid var(--color-rule);transition:transform var(--dur-short) var(--ease-out)}
+.trow.r-prop{--seg-c:var(--role-prop)} .trow.r-opp{--seg-c:var(--role-opp)} .trow.r-open{--seg-c:var(--role-open)} .trow.r-overleg{--seg-c:var(--role-overleg)}
+.trow.dragging{transition:none;z-index:var(--z-raised);position:relative;box-shadow:var(--shadow-sheet)}
+.trow .grip{width:44px;height:44px;margin-left:calc(-1 * var(--space-2xs));display:grid;place-items:center;color:var(--color-muted);touch-action:none;cursor:grab}
+.trow .tsub{grid-column:1 / -1;display:flex;align-items:center;gap:var(--space-xs);flex-wrap:wrap;padding-left:var(--space-sm)}
+.trow .sw{width:12px;height:12px;border-radius:3px;flex:0 0 auto;background:var(--seg-c)}
+.trow .input{min-height:44px}
+.trow select.input{width:auto;min-width:0;flex:1 1 92px;padding-right:var(--space-2xs)}
+.trow .dur{display:flex;align-items:center;gap:var(--space-2xs)}
+.trow .dur .input{width:3.4em;text-align:center;padding:0 var(--space-2xs)}
+.legend{display:flex;flex-wrap:wrap;gap:var(--space-xs) var(--space-md);font-size:var(--text-sm);color:var(--color-muted);margin-bottom:var(--space-sm)}
+.legend span{display:inline-flex;align-items:center;gap:var(--space-xs)}
+.legend i{width:16px;height:6px;border-radius:3px;background:var(--seg-c)}
+.legend .r-prop{--seg-c:var(--role-prop)} .legend .r-opp{--seg-c:var(--role-opp)} .legend .r-open{--seg-c:var(--role-open)} .legend .r-overleg{--seg-c:var(--role-overleg)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:opacity var(--dur-short),transform var(--dur-short) var(--ease-out);background:var(--color-ink);color:var(--color-paper);padding:var(--space-sm) var(--space-md);border-radius:var(--radius-md);display:flex;gap:var(--space-sm);align-items:center;width:max-content;max-width:calc(100% - 32px);z-index:var(--z-toast);font-weight:600}
+.toast.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.toast button{min-height:44px;font-weight:800;color:var(--color-paper);text-decoration:underline}
+.update{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));max-width:528px;margin:0 auto;display:none;align-items:center;gap:var(--space-sm);background:var(--color-accent);color:var(--color-accent-ink);padding:var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-md);border-radius:var(--radius-md);z-index:var(--z-toast);font-weight:600}
+.update.show{display:flex}
+.update span{flex:1}
+.update button{min-height:44px;padding:0 var(--space-sm);font-weight:800;color:var(--color-accent-ink);text-decoration:underline}
+.noscript{padding:var(--space-lg);max-width:40ch;margin:0 auto}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .pulse{animation:none}
+  .confetti{display:none}
+  .flash.go{animation:flash 1.3s steps(1,end)}
+}
+</style>
+</head>
+<body>
+<div class="bg" id="bg" aria-hidden="true"></div>
+<div class="tint" aria-hidden="true"></div>
+<div class="app" id="app">
+  <noscript><p class="noscript">De Debat Tool heeft JavaScript nodig. Zet JavaScript aan in je browser en open de pagina opnieuw.</p></noscript>
+</div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+<div class="update" id="update" role="status"><span>Nieuwe versie klaar</span><button id="btnUpdate" type="button">Vernieuwen</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* Vast per app. APP_VERSION gaat bij elke oplevering omhoog, samen met sw.js. */
+const APP_ID = 'debattool';
+const APP_NAME = 'DebatUnie Debat Tool';
+const APP_VERSION = '0.1.0';
+const BASE = '/debattool/';
+const LS_KEY = APP_ID + '.data';
+const DIAG_KEY = APP_ID + '.diag';
+const BG_KEY = APP_ID + '.achtergrond';
+const DATA_VERSION = 1;
+
+/* Inhoud */
+const ROLES = { prop: 'Propositie', opp: 'Oppositie', open: 'Open Fase', overleg: 'Overlegtijd' };
+const FORMAT_DEFAULTS = {
+  hogerhuis: { name: 'Hogerhuis', turns: [
+    ['Eerste spreker propositie', 'prop', 240], ['Eerste spreker oppositie', 'opp', 240],
+    ['Tweede spreker propositie', 'prop', 240], ['Tweede spreker oppositie', 'opp', 240],
+    ['Derde spreker propositie', 'prop', 240], ['Derde spreker oppositie', 'opp', 240],
+    ['Laatste spreker oppositie', 'opp', 120], ['Laatste spreker propositie', 'prop', 120]] },
+  middenhuis: { name: 'Middenhuis', turns: [
+    ['Eerste spreker propositie', 'prop', 180], ['Eerste spreker oppositie', 'opp', 180],
+    ['Tweede spreker propositie', 'prop', 180], ['Tweede spreker oppositie', 'opp', 180],
+    ['Open Fase', 'open', 480], ['Overlegtijd', 'overleg', 120],
+    ['Laatste spreker oppositie', 'opp', 120], ['Laatste spreker propositie', 'prop', 120]] }
+};
+const QUOTES = [
+  ['Ik ben voor de stelling want NLPlan is tegen racisme.', 'Kok Chan'],
+  ['Het kan wél', 'Robin Palma'],
+  ['Je kan beter gewoon een goed debat winnen', ''],
+  ['Ik dacht ik pak die klap wel, plus twee zetels.', 'Robin P.'],
+  ['Nu nog even checken of het mijn nicht is.', 'M.A. Güler'],
+  ['Beter een goed debat verliezen dan een slecht debat winnen', ''],
+  ['Goede journalistiek is heel belangrijk, anders gaan journalistiekbedrijven failliet.', ''],
+  ['Meneer doe de licht dicht.', ''],
+  ['Nee. Nee. No way. Nee. Hou op. Je loopt me te focken. Neeeee.', 'Lucas'],
+  ["Ik ben al zo'n 6,7 jaar bij de DebatUnie", 'Niels Konings'],
+  ['Ik ben PRO, dus kan ik alleen maar voor deze en alle volgende stellingen zijn.', 'Erwin Virginia'],
+  ['Daklozen? Die hoeven geen lagere boete, want die hebben toch geen auto. Hoe kunnen ze dan een boete krijgen?', 'Slimme Deelnemer'],
+  ['Eigenlijk is de SGP progressief', ''],
+  ['Kan PRO niet gewoon iets minder PROblematische dingen voorstellen', ''],
+  ['PRO? Je bedoelt zeker de Greenpeace PROpagandamachine', '']
+];
+const DEFAULT_PHONE = '+31 6 44135725';
+const DEFAULT_QUOTES_LINK = 'https://chat.whatsapp.com/LjBG7DyT0pqJ6pEiDn4CaT';
+const MARKS = [120, 60, 30, 10];          // signalen in seconden voor het einde
+const OPEN_SPEAKERS = 5;
+
+/* Hulpjes */
+const $ = sel => document.querySelector(sel);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : String(kid));
+  }
+  return el;
+}
+const NL = 'nl-NL';
+const fmtTime = t => new Date(t).toLocaleTimeString(NL, { hour: '2-digit', minute: '2-digit', hour12: false });
+function dayKey(t = Date.now()) {
+  const d = new Date(t);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+let uidN = 0;
+const uid = () => Date.now().toString(36) + (uidN++).toString(36) + Math.random().toString(36).slice(2, 6);
+function mmss(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+function durText(sec) {
+  if (sec % 60 === 0) { const m = sec / 60; return m + (m === 1 ? ' minuut' : ' minuten'); }
+  return mmss(sec) + ' minuten';
+}
+const fmtSummary = f => f.turns.length + (f.turns.length === 1 ? ' beurt, ' : ' beurten, ') + durText(f.turns.reduce((s, t) => s + t.sec, 0));
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  back: '<path d="M15 18l-6-6 6-6"/>',
+  next: '<path d="M9 18l6-6-6-6"/>',
+  settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
+  reset: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 3.5v5h5"/>',
+  sound: '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  mute: '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  phone: '<path d="M21.5 16.4v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.6 3.7 2 2 0 0 1 3.6 1.5h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L7.5 9.3a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.9 2.1z"/>',
+  chat: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',
+  quote: '<path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/>',
+  house: '<path d="M3 21h18M5 10h14M12 3l8.5 5h-17z"/><path d="M6.5 10v8M10 10v8M14 10v8M17.5 10v8"/>',
+  mic: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3.5M8 21.5h8"/>',
+  hourglass: '<path d="M6 2.5h12M6 21.5h12M7.5 2.5v3a4.5 4.5 0 0 0 1.8 3.6L12 12l2.7-2.9a4.5 4.5 0 0 0 1.8-3.6v-3M7.5 21.5v-3a4.5 4.5 0 0 1 1.8-3.6L12 12l2.7 2.9a4.5 4.5 0 0 1 1.8 3.6v3"/>',
+  calc: '<rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>',
+  trash: '<path d="M3.5 6.5h17M9 6.5V4h6v2.5M6 6.5l1 14h10l1-14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  grip: '<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>',
+  backspace: '<path d="M21 5H8.5L2.5 12l6 7H21a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/>',
+  image: '<rect x="3" y="3.5" width="18" height="17" rx="2.5"/><circle cx="9" cy="9.5" r="2"/><path d="M21 16l-5-5-10 9.5"/>'
+};
+function icon(name, size = 22) {
+  const s = document.createElementNS(SVG_NS, 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) s.setAttribute(k, v);
+  s.innerHTML = ICONS[name] || '';
+  return s;
+}
+function svgEl(tag, attrs) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+/* Diagnose: de laatste 200 meldingen, ook na herstarten, met een kopieerknop in Instellingen. */
+let DIAG = [];
+try { DIAG = JSON.parse(localStorage.getItem(DIAG_KEY) || '[]'); } catch (e) { DIAG = []; }
+function diag(msg) {
+  DIAG.push(dayKey() + ' ' + fmtTime(Date.now()) + '  ' + msg);
+  if (DIAG.length > 200) DIAG = DIAG.slice(-200);
+  try { localStorage.setItem(DIAG_KEY, JSON.stringify(DIAG)); } catch (e) { /* opslag vol of uit */ }
+}
+addEventListener('error', e => diag('Fout: ' + (e.message || e.type) + (e.lineno ? ' (regel ' + e.lineno + ')' : '')));
+addEventListener('unhandledrejection', e => diag('Fout: ' + ((e.reason && e.reason.message) || e.reason)));
+
+/* Data: laden, migreren en opslaan. Nooit data weggooien. */
+function defaultFormat(key) {
+  const src = FORMAT_DEFAULTS[key];
+  return { name: src.name, turns: src.turns.map(([name, role, sec]) => role === 'open' ? { id: uid(), name, role, sec, speakers: OPEN_SPEAKERS } : { id: uid(), name, role, sec }) };
+}
+function defaults() {
+  return {
+    dataVersion: DATA_VERSION, createdAt: Date.now(), updatedAt: 0,
+    settings: { theme: 'system', sound: true, vibrate: true, bg: 'default', jurySec: 900, phone: DEFAULT_PHONE, quotesLink: DEFAULT_QUOTES_LINK },
+    formats: { hogerhuis: defaultFormat('hogerhuis'), middenhuis: defaultFormat('middenhuis') },
+    active: null
+  };
+}
+function cleanTurn(t) {
+  if (!t || typeof t !== 'object') return null;
+  const role = ROLES[t.role] ? t.role : 'prop';
+  const out = { id: t.id || uid(), name: String(t.name || ROLES[role]).slice(0, 60), role, sec: clamp(Math.round(Number(t.sec) || 60), 5, 5999) };
+  if (role === 'open') out.speakers = clamp(Math.round(Number(t.speakers) || OPEN_SPEAKERS), 1, 8);
+  return out;
+}
+function migrate(d) {
+  // Een stap per nieuwe datavorm, nieuwe velden met een standaardwaarde.
+  d.dataVersion = Math.max(d.dataVersion || 1, 1);
+  return d;
+}
+function normalize(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const d = Object.assign(defaults(), src);
+  d.settings = Object.assign(defaults().settings, src.settings || {});
+  d.formats = Object.assign({}, d.formats);
+  for (const key of Object.keys(FORMAT_DEFAULTS)) {
+    const f = d.formats[key];
+    const turns = f && Array.isArray(f.turns) ? f.turns.map(cleanTurn).filter(Boolean) : [];
+    d.formats[key] = turns.length ? { name: FORMAT_DEFAULTS[key].name, turns } : defaultFormat(key);
+  }
+  if (d.active && (!d.active.turns || !d.active.t)) d.active = null;
+  return migrate(d);
+}
+let DB = defaults();
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    DB = normalize(raw ? JSON.parse(raw) : null);
+  } catch (e) {
+    diag('Laden mislukt: ' + e.message);
+    try { const raw = localStorage.getItem(LS_KEY); if (raw) localStorage.setItem(LS_KEY + '.kapot.' + Date.now(), raw); } catch (e2) { /* niets te bewaren */ }
+    DB = defaults();
+  }
+}
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer); saveTimer = null;
+  DB.updatedAt = Date.now();
+  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+  catch (e) { diag('Opslaan mislukt: ' + e.message); toast('Opslaan lukt niet. Maak een back-up.'); }
+}
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
+async function persist() {
+  try {
+    if (navigator.storage && navigator.storage.persist) diag('Blijvende opslag: ' + ((await navigator.storage.persist()) ? 'aan' : 'niet toegestaan'));
+  } catch (e) { diag('Blijvende opslag: ' + e.message); }
+}
+
+/* Thema en achtergrond */
+function applyTheme() {
+  const t = DB.settings.theme;
+  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  else document.documentElement.removeAttribute('data-theme');
+  try {
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--color-paper').trim();
+    const cv = h('canvas', { width: 1, height: 1 }), cx = cv.getContext('2d');
+    cx.fillStyle = bg; cx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = cx.getImageData(0, 0, 1, 1).data;
+    const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', hex));
+  } catch (e) { diag('Themakleur: ' + e.message); }
+}
+function applyBg() {
+  let data = null;
+  if (DB.settings.bg === 'image') { try { data = localStorage.getItem(BG_KEY); } catch (e) { data = null; } }
+  const box = $('#bg');
+  if (data) { box.replaceChildren(h('img', { src: data, alt: '' })); box.classList.add('has-img'); document.documentElement.classList.add('has-bg'); }
+  else { box.replaceChildren(); box.classList.remove('has-img'); document.documentElement.classList.remove('has-bg'); }
+}
+function chooseBg(after) {
+  const input = h('input', { type: 'file', accept: 'image/*' });
+  input.addEventListener('change', async () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    try {
+      const url = URL.createObjectURL(f);
+      const im = new Image();
+      await new Promise((ok, fail) => { im.onload = ok; im.onerror = () => fail(new Error('afbeelding niet te lezen')); im.src = url; });
+      const scale = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = h('canvas', { width: Math.round(im.naturalWidth * scale), height: Math.round(im.naturalHeight * scale) });
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      let data = c.toDataURL('image/jpeg', 0.82);
+      try { localStorage.setItem(BG_KEY, data); }
+      catch (e) { data = c.toDataURL('image/jpeg', 0.6); localStorage.setItem(BG_KEY, data); }
+      DB.settings.bg = 'image'; save(); applyBg();
+      if (after) after();
+      toast('Achtergrond ingesteld'); diag('Eigen achtergrond: ' + Math.round(data.length / 1024) + ' kB');
+    } catch (e) { diag('Achtergrond mislukt: ' + e.message); toast('Deze foto lukt niet, probeer een andere'); }
+  });
+  input.click();
+}
+function resetBg() {
+  DB.settings.bg = 'default'; save();
+  try { localStorage.removeItem(BG_KEY); } catch (e) { /* niets */ }
+  applyBg(); toast('Standaard achtergrond terug');
+}
+
+/* Terugknop van Android. Elke sheet of subscherm is een laag in de geschiedenis.
+   De terugknop sluit de bovenste laag, op het beginscherm mag de app naar de achtergrond. */
+const LAYERS = [];
+let skipPops = 0;
+let queuedPushes = 0;
+function openLayer(close) {
+  LAYERS.push(close);
+  if (skipPops > 0) queuedPushes++;
+  else history.pushState({ laag: LAYERS.length }, '');
+}
+function closeLayers(n = 1) {
+  n = Math.min(n, LAYERS.length);
+  if (!n) return;
+  for (let i = 0; i < n; i++) LAYERS.pop()();
+  skipPops++;
+  history.go(-n);
+}
+const closeLayer = () => closeLayers(1);
+addEventListener('popstate', () => {
+  if (skipPops > 0) {
+    skipPops--;
+    if (skipPops === 0) for (; queuedPushes > 0; queuedPushes--) history.pushState({ laag: LAYERS.length }, '');
+    return;
+  }
+  const close = LAYERS.pop();
+  if (close) close();
+});
+
+/* Sheets, bevestigen en meldingen. Geen confirm() of alert(). */
+function openSheet(title, body, actions, sub) {
+  const z = 400 + LAYERS.length * 2;
+  const scrim = h('div', { class: 'scrim', style: 'z-index:' + z });
+  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, style: 'z-index:' + (z + 1) },
+    h('h3', {}, title), sub ? h('p', { class: 'sheet-sub' }, sub) : null, body, (actions && actions.length) ? h('div', { class: 'actions' }, actions) : null);
+  document.body.append(scrim, sheet);
+  requestAnimationFrame(() => { scrim.classList.add('show'); sheet.classList.add('show'); });
+  scrim.addEventListener('click', closeLayer);
+  openLayer(() => {
+    scrim.classList.remove('show'); sheet.classList.remove('show');
+    setTimeout(() => { scrim.remove(); sheet.remove(); }, 260);
+  });
+  return sheet;
+}
+function confirmSheet(text, okLabel = 'Ja', danger = false, sub = null) {
+  return new Promise(resolve => {
+    let answered = false;
+    const answer = v => { if (!answered) { answered = true; resolve(v); } };
+    openSheet(text, null, [
+      h('button', { class: 'btn', type: 'button', onclick: () => { answer(false); closeLayer(); } }, 'Annuleren'),
+      h('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), type: 'button', onclick: () => { answer(true); closeLayer(); } }, okLabel)
+    ], sub);
+    const i = LAYERS.length - 1, inner = LAYERS[i];
+    LAYERS[i] = () => { answer(false); inner(); };
+  });
+}
+let toastTimer = null;
+function toast(msg, undo) {
+  const t = $('#toast');
+  t.replaceChildren(h('span', {}, msg));
+  if (undo) t.append(h('button', { type: 'button', onclick: () => { t.classList.remove('show'); undo(); } }, 'Ongedaan maken'));
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), undo ? 5000 : 2200);
+}
+
+/* Signalen: knipperen, trillen en geluid */
+let AC = null;
+function audio() {
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
+    if (AC && AC.state === 'suspended') AC.resume();
+  } catch (e) { diag('Geluid: ' + e.message); }
+  return AC;
+}
+function beep(n, len, freq) {
+  const ac = audio();
+  if (!ac) return;
+  let t = ac.currentTime + 0.03;
+  for (let i = 0; i < n; i++) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.6, t + 0.015);
+    g.gain.setValueAtTime(0.6, t + len - 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + len + 0.02);
+    t += len + 0.14;
+  }
+}
+function flash() {
+  const f = $('#flash');
+  f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+}
+function signal(kind) {
+  const long = kind === 'long';
+  flash();
+  if (DB.settings.vibrate && navigator.vibrate) { try { navigator.vibrate(long ? [500, 150, 500, 150, 500] : [200, 120, 200, 120, 200]); } catch (e) { /* niet ondersteund */ } }
+  if (DB.settings.sound) beep(3, long ? 0.5 : 0.18, long ? 660 : 990);
+}
+addEventListener('pointerdown', () => { if (DB.settings.sound) audio(); }, { passive: true });
+
+/* Scherm aan houden tijdens een timer */
+let WAKE = null;
+async function requestWake() {
+  try {
+    if (!('wakeLock' in navigator) || WAKE || document.visibilityState !== 'visible') return;
+    WAKE = await navigator.wakeLock.request('screen');
+    WAKE.addEventListener('release', () => { WAKE = null; });
+  } catch (e) { diag('Scherm aan houden: ' + e.message); }
+}
+function releaseWake() { if (WAKE) { WAKE.release().catch(() => {}); WAKE = null; } }
+
+/* Timers lopen op de echte klok: verstreken = opgespaard + (nu - start). */
+let RUN = null;
+function newRun(kind) {
+  const f = DB.formats[kind];
+  const run = { v: 1, kind, name: f.name, turns: JSON.parse(JSON.stringify(f.turns)), idx: 0 };
+  resetTurn(run);
+  return run;
+}
+function newJury(sec) {
+  const run = { v: 1, kind: 'jury', name: 'Juryberaad', turns: [{ id: 'jury', name: 'Juryberaad', role: 'jury', sec }], idx: 0 };
+  resetTurn(run);
+  return run;
+}
+function resetTurn(run) {
+  run.t = { acc: 0, start: null };
+  run.fired = {}; run.overFired = false;
+  const tu = run.turns[run.idx];
+  if (tu.role === 'open') {
+    const n = tu.speakers || OPEN_SPEAKERS;
+    run.open = { side: { prop: 0, opp: 0 }, active: null, spk: 0, counts: { prop: Array(n).fill(0), opp: Array(n).fill(0) } };
+  } else run.open = null;
+}
+const curTurn = () => RUN.turns[RUN.idx];
+const running = run => run.t.start != null;
+const elapsed = (run, now = Date.now()) => run.t.acc + (run.t.start != null ? Math.max(0, now - run.t.start) : 0);
+function commit(run, now) {
+  if (run.t.start == null) return;
+  const d = Math.max(0, now - run.t.start);
+  run.t.acc += d;
+  if (run.open && run.open.active) { run.open.side[run.open.active.side] += d; run.open.spk += d; }
+  run.t.start = now;
+}
+function persistRun() { DB.active = RUN; save(); }
+function checkSignals(run, rem, dur, silent) {
+  let hit = false, over = false;
+  if (run.kind !== 'jury') for (const s of MARKS) if (!run.fired[s] && dur > s * 1000 && rem <= s * 1000) { run.fired[s] = 1; hit = true; }
+  if (!run.overFired && rem <= -10000) { run.overFired = true; over = true; }
+  if (!hit && !over) return;
+  if (!silent) signal(over ? 'long' : 'short');
+  if (run === RUN) persistRun(); else save();
+}
+
+/* Schermen */
+let VIEW = null;          // null = startscherm, of 'timer', 'jurySet', 'calc', 'done'
+let UI = {};
+let LEAVING = false;
+let tickTimer = null;
+
+function setRole(role, over) {
+  const r = document.documentElement;
+  if (role) r.setAttribute('data-role', role); else r.removeAttribute('data-role');
+  if (over) r.setAttribute('data-over', ''); else r.removeAttribute('data-over');
+}
+function render() {
+  clearInterval(tickTimer); tickTimer = null;
+  UI = {};
+  let node;
+  if (VIEW === 'timer' && RUN) node = curTurn().role === 'open' ? screenOpen() : screenTimer();
+  else if (VIEW === 'jurySet') node = screenJurySet();
+  else if (VIEW === 'calc') node = screenCalc();
+  else if (VIEW === 'done') node = screenDone();
+  else { VIEW = null; node = screenHome(); }
+  $('#app').replaceChildren(node);
+  if (VIEW !== 'done') $('#confetti').replaceChildren();
+  if (VIEW === 'timer' && RUN) {
+    setRole(curTurn().role, false);
+    requestWake();
+    tick();
+    tickTimer = setInterval(tick, 200);
+  } else {
+    setRole(null, false);
+    releaseWake();
+  }
+}
+function enterScreen(v) {
+  const fromHome = VIEW === null;
+  VIEW = v;
+  if (fromHome) openLayer(screenLayer);
+  render();
+  scrollTo(0, 0);
+}
+/* De laag van een subscherm. Terug midden in een debat vraagt eerst om bevestiging. */
+function screenLayer() {
+  if (!LEAVING && needsGuard()) { openLayer(screenLayer); askLeave(); return; }
+  LEAVING = false;
+  if (VIEW === 'timer') { RUN = null; DB.active = null; save(); }
+  VIEW = null;
+  render();
+}
+function needsGuard() {
+  return VIEW === 'timer' && RUN && (RUN.idx > 0 || elapsed(RUN) > 0);
+}
+function askLeave() {
+  if (!needsGuard()) { LEAVING = true; closeLayer(); return; }
+  const jury = RUN.kind === 'jury';
+  openSheet(jury ? 'Juryberaad stoppen?' : 'Debat stoppen?', null, [
+    h('button', { class: 'btn', type: 'button', onclick: closeLayer }, 'Doorgaan'),
+    h('button', { class: 'btn danger', type: 'button', onclick: () => { LEAVING = true; closeLayers(2); } }, 'Stoppen')
+  ], jury ? 'De timer van het juryberaad stopt.' : 'De tijden van dit debat gaan verloren.');
+}
+
+function bar(title, sub, extra) {
+  return h('header', { class: 'bar' },
+    h('button', { class: 'ib', type: 'button', 'aria-label': 'Terug', onclick: askLeave }, icon('back')),
+    h('div', { class: 'titles' }, h('h1', {}, title), sub ? h('p', { class: 'sub' }, sub) : null),
+    extra || null,
+    h('button', { class: 'ib', type: 'button', 'aria-label': 'Instellingen', onclick: openSettings }, icon('settings')));
+}
+function soundPill() {
+  const b = h('button', { class: 'pill', type: 'button' });
+  const draw = () => {
+    const on = DB.settings.sound;
+    b.classList.toggle('off', !on);
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'Geluid staat aan, tik om uit te zetten' : 'Geluid staat uit, tik om aan te zetten');
+    b.replaceChildren(icon(on ? 'sound' : 'mute', 20), h('span', {}, on ? 'Geluid aan' : 'Geluid uit'));
+  };
+  b.addEventListener('click', () => {
+    DB.settings.sound = !DB.settings.sound; save(); draw();
+    if (DB.settings.sound) beep(1, 0.12, 990);
+  });
+  draw();
+  return b;
+}
+function strip(turns, idx) {
+  return h('div', { class: 'strip', role: 'img', 'aria-label': idx == null ? fmtSummary({ turns }) : 'Beurt ' + (idx + 1) + ' van ' + turns.length },
+    turns.map((tu, i) => h('span', { class: 'seg r-' + tu.role + (idx == null ? '' : i < idx ? ' gone' : i === idx ? ' now' : ' later'), style: 'flex-grow:' + tu.sec })));
+}
+
+/* Startscherm */
+function screenHome() {
+  const s = DB.settings;
+  const phoneDigits = waNumber(s.phone);
+  const debateTile = (key, ic) => {
+    const f = DB.formats[key];
+    return h('button', { class: 'tile', type: 'button', onclick: () => startDebate(key) },
+      h('div', { class: 'tile-head' },
+        h('span', { class: 'tile-ic' }, icon(ic, 24)),
+        h('div', { class: 'tile-t' }, h('h2', {}, f.name), h('p', { class: 'meta' }, fmtSummary(f))),
+        h('span', { class: 'chev' }, icon('next'))),
+      strip(f.turns, null));
+  };
+  const toolTile = (title, meta, ic, onclick) => h('button', { class: 'tile', type: 'button', onclick },
+    h('span', { class: 'tile-ic' }, icon(ic, 24)), h('h2', {}, title), h('p', { class: 'meta' }, meta));
+  return h('div', { class: 'screen' },
+    h('header', { class: 'bar' },
+      h('div', { class: 'brand' }, h('img', { src: 'icons/icon-192.png', alt: '', width: 46, height: 46 }),
+        h('div', {}, h('p', { class: 'wordmark' }, 'DebatUnie'), h('p', { class: 'brand-sub' }, 'Debat Tool voor de jury'))),
+      h('button', { class: 'ib', type: 'button', 'aria-label': 'Instellingen', onclick: openSettings }, icon('settings'))),
+    h('main', { class: 'home-main' },
+      DB.active ? resumeCard() : null,
+      h('h1', { class: 'home-title' }, 'Kies de tool'),
+      debateTile('hogerhuis', 'house'),
+      debateTile('middenhuis', 'mic'),
+      h('div', { class: 'tools' },
+        toolTile('Juryberaad', durText(s.jurySec), 'hourglass', () => enterScreen('jurySet')),
+        toolTile('Rekenmachine', 'Jurypunten optellen', 'calc', () => { calcReset(); enterScreen('calc'); })),
+      h('section', { class: 'contact', 'aria-label': 'Contact' },
+        h('p', { class: 'group-label' }, 'Jurycoördinator'),
+        h('div', { class: 'row2' },
+          h('a', { class: 'btn', href: 'tel:' + s.phone.replace(/[^+\d]/g, '') }, icon('phone', 20), 'Bellen'),
+          h('a', { class: 'btn', href: 'https://wa.me/' + phoneDigits, target: '_blank', rel: 'noopener' }, icon('chat', 20), 'Appen')),
+        s.quotesLink ? h('a', { class: 'btn', href: s.quotesLink, target: '_blank', rel: 'noopener' }, icon('quote', 20), 'Stuur quotes in') : null),
+      h('p', { class: 'version' }, 'Versie ' + APP_VERSION)));
+}
+function waNumber(phone) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (d.startsWith('0')) d = '31' + d.slice(1);
+  return d;
+}
+function resumeCard() {
+  const a = DB.active;
+  const tu = a.turns[a.idx] || a.turns[0];
+  const line = a.kind === 'jury' ? 'Juryberaad van ' + durText(tu.sec) : 'Beurt ' + (a.idx + 1) + ' van ' + a.turns.length + ': ' + tu.name;
+  return h('section', { class: 'resume', 'aria-label': 'Lopende timer' },
+    h('p', {}, h('strong', {}, a.name + (running(a) ? ' loopt nog' : ' staat nog open')), line),
+    h('div', { class: 'row2' },
+      h('button', { class: 'btn', type: 'button', onclick: async () => {
+        if (await confirmSheet(a.name + ' stoppen?', 'Stoppen', true, 'De tijden gaan verloren.')) { DB.active = null; save(); render(); }
+      } }, 'Stoppen'),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { RUN = DB.active; enterScreen('timer'); } }, 'Verder')));
+}
+function startDebate(key) {
+  RUN = newRun(key);
+  enterScreen('timer');
+}
+
+/* Sprekertimer en juryberaad */
+function screenTimer() {
+  const run = RUN, tu = curTurn(), jury = run.kind === 'jury';
+  const last = run.idx === run.turns.length - 1;
+  const R = 88, ringSvg = svgEl('svg', { viewBox: '0 0 200 200', 'aria-hidden': 'true' });
+  const g = svgEl('g', { transform: 'rotate(-90 100 100)', fill: 'none', 'stroke-width': 10 });
+  g.append(svgEl('circle', { class: 'track', cx: 100, cy: 100, r: R, pathLength: 100 }));
+  const arc = svgEl('circle', { class: 'arc', cx: 100, cy: 100, r: R, pathLength: 100, 'stroke-linecap': 'round', 'stroke-dasharray': '100 100' });
+  g.append(arc);
+  ringSvg.append(g);
+  const marks = [];
+  if (!jury) for (const s of MARKS) {
+    if (tu.sec <= s) continue;
+    const a = (1 - s / tu.sec) * 2 * Math.PI;
+    const x = Math.sin(a), y = -Math.cos(a);
+    const m = svgEl('line', { class: 'mark', x1: 100 + x * (R - 13), y1: 100 + y * (R - 13), x2: 100 + x * (R - 21), y2: 100 + y * (R - 21), 'stroke-width': 3, 'stroke-linecap': 'round' });
+    m.dataset.s = s;
+    ringSvg.append(m); marks.push(m);
+  }
+  UI = {
+    digits: h('div', { class: 'digits num' }, mmss(tu.sec)),
+    state: h('div', { class: 'state' }, ''),
+    arc, marks,
+    go: h('button', { class: 'btn go', type: 'button', onclick: toggleRun }),
+    strip: null
+  };
+  const nextTu = run.turns[run.idx + 1];
+  return h('div', { class: 'screen' },
+    bar(jury ? 'Juryberaad' : run.name, jury ? 'Tijd voor de uitslag' : 'Beurt ' + (run.idx + 1) + ' van ' + run.turns.length, soundPill()),
+    h('section', { class: 'turn' },
+      h('h2', {}, tu.name),
+      h('p', { class: 'role' }, (jury ? 'Jury' : ROLES[tu.role]) + ', ' + durText(tu.sec))),
+    h('div', { class: 'clock' }, h('div', { class: 'ring' }, ringSvg, h('div', { class: 'face', role: 'timer', 'aria-live': 'off' }, UI.digits, UI.state))),
+    jury ? null : h('p', { class: 'next' }, nextTu ? ['Hierna: ', h('strong', {}, nextTu.name)] : 'Dit is de laatste beurt'),
+    jury ? null : h('div', { class: 'stripbox' }, strip(run.turns, run.idx)),
+    h('div', { class: 'controls' },
+      h('div', { class: 'ctl-row' },
+        h('button', { class: 'btn reset', type: 'button', onclick: resetCurrent }, icon('reset', 20), 'Reset'),
+        UI.go),
+      jury ? null : h('div', { class: 'ctl-row' },
+        h('button', { class: 'btn', type: 'button', onclick: prevTurn }, icon('back', 20), 'Vorige'),
+        last ? h('button', { class: 'btn', type: 'button', onclick: finishDebate }, 'Afronden', icon('check', 20))
+             : h('button', { class: 'btn', type: 'button', onclick: nextTurn }, 'Volgende', icon('next', 20)))));
+}
+function toggleRun() {
+  if (!RUN) return;
+  const now = Date.now();
+  if (running(RUN)) { commit(RUN, now); RUN.t.start = null; }
+  else {
+    if (RUN.open && !RUN.open.active) { toast('Tik eerst op een spreker'); return; }
+    RUN.t.start = now;
+    if (DB.settings.sound) audio();
+  }
+  persistRun();
+  tick();
+}
+function resetCurrent() {
+  if (!RUN) return;
+  const before = JSON.stringify(RUN);
+  const hadTime = elapsed(RUN) > 0;
+  resetTurn(RUN);
+  persistRun();
+  render();
+  const idx = RUN.idx;
+  if (hadTime) toast('Tijd teruggezet', () => { if (VIEW !== 'timer' || !RUN || RUN.idx !== idx) return; RUN = JSON.parse(before); persistRun(); render(); });
+}
+function goTurn(i) {
+  if (running(RUN)) commit(RUN, Date.now());
+  RUN.idx = i;
+  resetTurn(RUN);
+  persistRun();
+  render();
+}
+function prevTurn() { if (RUN.idx === 0) askLeave(); else goTurn(RUN.idx - 1); }
+function nextTurn() { if (RUN.idx < RUN.turns.length - 1) goTurn(RUN.idx + 1); }
+function finishDebate() {
+  RUN = null; DB.active = null; save();
+  VIEW = 'done';
+  render();
+}
+function tick() {
+  if (VIEW !== 'timer' || !RUN) return;
+  const now = Date.now(), tu = curTurn(), dur = tu.sec * 1000, el = elapsed(RUN, now), rem = dur - el;
+  checkSignals(RUN, rem, dur, false);
+  const over = rem <= 0, isRun = running(RUN);
+  setRole(tu.role, over);
+  const digits = over ? '+' + mmss(Math.min(-rem, 3599999) / 1000) : mmss(Math.ceil(rem / 1000));
+  if (UI.digits.textContent !== digits) UI.digits.textContent = digits;
+  const pulseFrom = RUN.kind === 'jury' ? 10000 : 30000;
+  UI.digits.classList.toggle('pulse', isRun && (over || rem <= pulseFrom));
+  const state = over ? (isRun ? 'Overtime' : 'Overtime, gepauzeerd') : isRun ? 'Loopt' : el > 0 ? 'Gepauzeerd' : RUN.open ? 'Wacht op de eerste spreker' : 'Klaar om te starten';
+  if (UI.state.textContent !== state) UI.state.textContent = state;
+  if (UI.arc) {
+    const p = Math.max(0, rem) / dur * 100;
+    UI.arc.setAttribute('stroke-dasharray', p.toFixed(2) + ' 100');
+    UI.arc.setAttribute('stroke-dashoffset', (-(100 - p)).toFixed(2));
+    UI.arc.style.opacity = p > 0.05 ? '1' : '0';
+    for (const m of UI.marks) m.classList.toggle('past', rem <= m.dataset.s * 1000);
+  }
+  if (UI.go) {
+    const label = isRun ? 'Pauze' : el > 0 ? 'Verder' : 'Start';
+    if (UI.go.dataset.l !== label) {
+      UI.go.dataset.l = label;
+      UI.go.replaceChildren(icon(isRun ? 'pause' : 'play', 22), label);
+    }
+    if (RUN.open) UI.go.disabled = !RUN.open.active;
+  }
+  if (RUN.open) tickOpen(now, rem, dur);
+}
+
+/* Open Fase: één hoofdtimer, de tijd gaat naar de kant van wie er spreekt. */
+function screenOpen() {
+  const run = RUN, tu = curTurn(), o = run.open;
+  const last = run.idx === run.turns.length - 1;
+  const nextTu = run.turns[run.idx + 1];
+  UI = { digits: h('div', { class: 'digits num' }, mmss(tu.sec)), state: h('div', { class: 'state' }, ''), go: h('button', { class: 'btn go', type: 'button', onclick: toggleRun }),
+    prog: h('span', {}), tot: {}, spk: { prop: [], opp: [] }, hint: h('p', { class: 'hint' }, '') };
+  const side = key => {
+    UI.tot[key] = h('span', { class: 'tot' }, '0:00');
+    const btns = o.counts[key].map((_, n) => {
+      const b = h('button', { class: 'spk', type: 'button', 'aria-label': ROLES[key] + ' spreker ' + (n + 1), onclick: () => tapSpeaker(key, n) },
+        h('span', { class: 'n' }, String(n + 1)), h('span', { class: 'cnt' }, ''), h('span', { class: 'live' }, ''));
+      UI.spk[key].push(b);
+      return b;
+    });
+    return h('div', { class: 'side ' + key }, h('div', { class: 'side-head' }, h('span', { class: 'name' }, ROLES[key]), UI.tot[key]), btns);
+  };
+  return h('div', { class: 'screen' },
+    bar(run.name, 'Beurt ' + (run.idx + 1) + ' van ' + run.turns.length, soundPill()),
+    h('section', { class: 'of-clock' },
+      h('h2', {}, tu.name),
+      UI.digits, UI.state, h('div', { class: 'bar-prog', 'aria-hidden': 'true' }, UI.prog)),
+    h('div', { class: 'sides' }, side('prop'), side('opp')),
+    UI.hint,
+    h('div', { class: 'stripbox' }, strip(run.turns, run.idx)),
+    h('div', { class: 'controls' },
+      h('div', { class: 'ctl-row' }, h('button', { class: 'btn reset', type: 'button', onclick: resetCurrent }, icon('reset', 20), 'Reset'), UI.go),
+      h('div', { class: 'ctl-row' },
+        h('button', { class: 'btn', type: 'button', onclick: prevTurn }, icon('back', 20), 'Vorige'),
+        last ? h('button', { class: 'btn', type: 'button', onclick: finishDebate }, 'Afronden', icon('check', 20))
+             : h('button', { class: 'btn', type: 'button', onclick: nextTurn, 'aria-label': nextTu ? 'Volgende: ' + nextTu.name : 'Volgende' }, 'Volgende', icon('next', 20)))));
+}
+function tapSpeaker(key, n) {
+  const now = Date.now(), o = RUN.open;
+  commit(RUN, now);
+  o.active = { side: key, n };
+  o.spk = 0;
+  o.counts[key][n]++;
+  if (RUN.t.start == null) RUN.t.start = now;
+  if (DB.settings.sound) audio();
+  persistRun();
+  tick();
+}
+function tickOpen(now, rem, dur) {
+  const o = RUN.open, isRun = running(RUN);
+  const live = isRun ? Math.max(0, now - RUN.t.start) : 0;
+  UI.prog.style.transform = 'scaleX(' + (Math.max(0, rem) / dur).toFixed(4) + ')';
+  for (const key of ['prop', 'opp']) {
+    const tot = o.side[key] + (o.active && o.active.side === key ? live : 0);
+    const t = mmss(tot / 1000);
+    if (UI.tot[key].textContent !== t) UI.tot[key].textContent = t;
+    UI.spk[key].forEach((b, n) => {
+      const on = !!(o.active && o.active.side === key && o.active.n === n);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      const c = o.counts[key][n];
+      const cnt = c ? c + '×' : '';
+      if (b.children[1].textContent !== cnt) b.children[1].textContent = cnt;
+      const lv = on ? mmss((o.spk + live) / 1000) : '';
+      if (b.children[2].textContent !== lv) b.children[2].textContent = lv;
+    });
+  }
+  const hint = !o.active ? 'Tik op een spreker om de tijd te starten' : isRun ? '' : 'Gepauzeerd, tik op een spreker of op Verder';
+  if (UI.hint.textContent !== hint) UI.hint.textContent = hint;
+}
+
+/* Juryberaad instellen */
+function screenJurySet() {
+  let sec = DB.settings.jurySec;
+  const minIn = h('input', { class: 'num', type: 'number', inputmode: 'numeric', min: 0, max: 60, 'aria-label': 'Minuten', name: 'minuten', autocomplete: 'off' });
+  const secIn = h('input', { class: 'num', type: 'number', inputmode: 'numeric', min: 0, max: 59, 'aria-label': 'Seconden', name: 'seconden', autocomplete: 'off' });
+  const startBtn = h('button', { class: 'btn go', type: 'button', onclick: () => {
+    if (sec <= 0) return;
+    DB.settings.jurySec = sec; save();
+    RUN = newJury(sec);
+    RUN.t.start = Date.now();
+    if (DB.settings.sound) audio();
+    persistRun();
+    VIEW = 'timer'; render();
+  } }, icon('play', 22), 'Start juryberaad');
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Snel kiezen' });
+  const set = v => { sec = clamp(v, 0, 3600); draw(); };
+  const draw = () => {
+    minIn.value = String(Math.floor(sec / 60));
+    secIn.value = String(sec % 60).padStart(2, '0');
+    startBtn.disabled = sec <= 0;
+    chips.replaceChildren(...[5, 10, 15, 20, 30].map(m => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(sec === m * 60), onclick: () => set(m * 60) }, m + ' min')));
+  };
+  const fromInputs = () => {
+    const m = clamp(parseInt(minIn.value, 10) || 0, 0, 60);
+    const s = clamp(parseInt(secIn.value, 10) || 0, 0, 59);
+    sec = clamp(m * 60 + s, 0, 3600);
+  };
+  minIn.addEventListener('change', () => { fromInputs(); draw(); });
+  secIn.addEventListener('change', () => { fromInputs(); draw(); });
+  minIn.addEventListener('input', () => { fromInputs(); startBtn.disabled = sec <= 0; });
+  secIn.addEventListener('input', () => { fromInputs(); startBtn.disabled = sec <= 0; });
+  const unit = (input, label, step) => h('div', { class: 'unit' },
+    input, h('span', { class: 'lbl' }, label),
+    h('div', { class: 'steps' },
+      h('button', { class: 'ib', type: 'button', 'aria-label': label + ' min ' + step, onclick: () => { fromInputs(); set(sec - step); } }, icon('minus')),
+      h('button', { class: 'ib', type: 'button', 'aria-label': label + ' plus ' + step, onclick: () => { fromInputs(); set(sec + step); } }, icon('plus'))));
+  draw();
+  return h('div', { class: 'screen' },
+    bar('Juryberaad', 'Instellen'),
+    h('main', { class: 'setter' },
+      h('h2', {}, 'Hoe lang beraadslaagt de jury?'),
+      h('div', { class: 'dial' }, unit(minIn, 'Minuten', 60), h('span', { class: 'colon', 'aria-hidden': 'true' }, ':'), unit(secIn, 'Seconden', 15)),
+      chips),
+    h('div', { class: 'controls' }, startBtn));
+}
+
+/* Rekenmachine: hele getallen tussen -999 en 999, optellen en aftrekken. */
+const CALC = { cur: '0', prev: null, op: null, fresh: true };
+function calcReset() { Object.assign(CALC, { cur: '0', prev: null, op: null, fresh: true }); }
+const calcClamp = n => clamp(n, -999, 999);
+function calcApply(a, op, b) { return calcClamp(op === '+' ? a + b : a - b); }
+function calcKey(k) {
+  const c = CALC;
+  if (/^\d$/.test(k)) {
+    if (c.fresh) { c.cur = k; c.fresh = false; }
+    else {
+      const next = c.cur === '0' ? k : c.cur + k;
+      if (Math.abs(parseInt(next, 10)) <= 999) c.cur = next;
+    }
+  } else if (k === 'C') calcReset();
+  else if (k === 'del') {
+    if (!c.fresh) {
+      c.cur = c.cur.length > 1 ? c.cur.slice(0, -1) : '0';
+      if (c.cur === '-') c.cur = '0';
+    }
+  } else if (k === '+' || k === '-') {
+    const v = parseInt(c.cur, 10) || 0;
+    if (c.prev != null && c.op && !c.fresh) c.prev = calcApply(c.prev, c.op, v);
+    else if (c.prev == null) c.prev = v;
+    c.op = k; c.fresh = true;
+    c.cur = String(c.prev);
+  } else if (k === '=') {
+    if (c.prev != null && c.op) {
+      c.cur = String(c.fresh ? c.prev : calcApply(c.prev, c.op, parseInt(c.cur, 10) || 0));
+      c.prev = null; c.op = null; c.fresh = true;
+    }
+  }
+  calcDraw();
+}
+function calcDraw() {
+  if (!UI.val) return;
+  UI.val.textContent = CALC.cur.replace('-', '−');
+  UI.expr.textContent = CALC.prev != null && CALC.op ? String(CALC.prev).replace('-', '−') + ' ' + (CALC.op === '+' ? '+' : '−') : '';
+}
+function screenCalc() {
+  UI = { val: h('div', { class: 'val', 'aria-live': 'polite' }), expr: h('div', { class: 'expr' }) };
+  const key = (label, k, cls, aria) => h('button', { class: 'key' + (cls ? ' ' + cls : ''), type: 'button', 'aria-label': aria || null, onclick: () => calcKey(k) }, label);
+  const keys = h('div', { class: 'keys' },
+    key('7', '7'), key('8', '8'), key('9', '9'), key(icon('backspace', 26), 'del', null, 'Laatste cijfer wissen'),
+    key('4', '4'), key('5', '5'), key('6', '6'), key(icon('minus', 28), '-', 'op', 'Min'),
+    key('1', '1'), key('2', '2'), key('3', '3'), key(icon('plus', 28), '+', 'op', 'Plus'),
+    key('C', 'C', 'clr', 'Alles wissen'), key('0', '0'), key('=', '=', 'eq', 'Is'));
+  const node = h('div', { class: 'screen' },
+    bar('Rekenmachine', 'Jurypunten optellen'),
+    h('main', { class: 'calc' }, h('div', { class: 'readout' }, UI.expr, UI.val), keys));
+  calcDraw();
+  return node;
+}
+
+/* Debat afgerond */
+let lastQuote = -1;
+function screenDone() {
+  let i = Math.floor(Math.random() * QUOTES.length);
+  if (i === lastQuote) i = (i + 1) % QUOTES.length;
+  lastQuote = i;
+  const [text, who] = QUOTES[i];
+  launchConfetti();
+  return h('div', { class: 'screen' },
+    h('header', { class: 'bar' },
+      h('button', { class: 'ib', type: 'button', 'aria-label': 'Terug naar startscherm', onclick: askLeave }, icon('back')),
+      h('div', { class: 'titles' }, h('h1', {}, 'Klaar')),
+      h('button', { class: 'ib', type: 'button', 'aria-label': 'Instellingen', onclick: openSettings }, icon('settings'))),
+    h('main', { class: 'done' },
+      h('h2', {}, 'Debat afgerond!'),
+      h('p', { class: 'lead' }, 'Lekker bezig! Het debat is voorbij.'),
+      h('figure', { class: 'quote' },
+        h('div', { class: 'qmark', 'aria-hidden': 'true' }, '“'),
+        h('p', {}, text),
+        who ? h('cite', {}, who) : null),
+      h('div', { class: 'btns' },
+        h('button', { class: 'btn primary go', type: 'button', onclick: () => { VIEW = 'jurySet'; render(); } }, icon('hourglass', 20), 'Start juryberaad'),
+        h('button', { class: 'btn', type: 'button', onclick: () => { calcReset(); VIEW = 'calc'; render(); } }, icon('calc', 20), 'Open rekenmachine'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: askLeave }, 'Terug naar startscherm'))));
+}
+function launchConfetti() {
+  const box = $('#confetti');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { box.replaceChildren(); return; }
+  const parts = [];
+  for (let i = 0; i < 100; i++) {
+    const d = 4 + Math.random() * 4, delay = Math.random() * 3;
+    parts.push(h('span', { class: 'cf c' + (i % 8 + 1) + (i % 2 ? ' round' : ''),
+      style: 'left:' + (Math.random() * 100).toFixed(1) + '%;--d:' + d.toFixed(2) + 's;--delay:' + delay.toFixed(2) + 's;--dx:' + Math.round(Math.random() * 120 - 60) + 'px;--rot:' + Math.round(360 + Math.random() * 720) + 'deg;width:' + Math.round(7 + Math.random() * 7) + 'px;height:' + Math.round(7 + Math.random() * 7) + 'px' }));
+  }
+  box.replaceChildren(...parts);
+  setTimeout(() => { if (VIEW !== 'done') box.replaceChildren(); }, 12000);
+}
+
+/* Instellingen */
+function switchBtn(on, label, onchange) {
+  const b = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': label }, h('span', { class: 'trk' }));
+  b.addEventListener('click', () => { on = !on; b.setAttribute('aria-checked', String(on)); onchange(on); });
+  return b;
+}
+function openSettings() {
+  const s = DB.settings;
+  const themes = [['system', 'Systeem'], ['light', 'Licht'], ['dark', 'Donker']];
+  const seg = h('div', { class: 'seg-ctl', role: 'group', 'aria-label': 'Thema' });
+  const drawSeg = () => seg.replaceChildren(...themes.map(([v, l]) => h('button', {
+    class: 'btn' + (s.theme === v ? ' primary' : ''), type: 'button', 'aria-pressed': String(s.theme === v),
+    onclick: () => { s.theme = v; save(); applyTheme(); drawSeg(); }
+  }, l)));
+  drawSeg();
+  const row = (title, sub, control) => h('div', { class: 'srow' }, h('div', { class: 't' }, title, sub ? h('small', {}, sub) : null), control);
+  const bgRow = h('div', { class: 'srow' });
+  const drawBg = () => bgRow.replaceChildren(...[
+    h('div', { class: 't' }, 'Achtergrond', h('small', {}, s.bg === 'image' ? 'Eigen foto' : 'Standaard')),
+    s.bg === 'image' ? h('button', { class: 'btn', type: 'button', onclick: () => { resetBg(); drawBg(); } }, 'Standaard') : null,
+    h('button', { class: 'btn', type: 'button', onclick: () => chooseBg(drawBg) }, icon('image', 18), 'Foto')].filter(Boolean));
+  drawBg();
+  const fmtRows = h('div', {});
+  const drawFmt = () => fmtRows.replaceChildren(...Object.keys(FORMAT_DEFAULTS).map(key =>
+    row(DB.formats[key].name, fmtSummary(DB.formats[key]), h('button', { class: 'btn', type: 'button', onclick: () => openFormatEditor(key, drawFmt) }, 'Aanpassen'))));
+  drawFmt();
+  const phone = h('input', { class: 'input', id: 'setPhone', type: 'tel', name: 'telefoon', autocomplete: 'off', inputmode: 'tel', value: s.phone });
+  phone.addEventListener('input', () => { s.phone = phone.value.trim(); saveSoon(); });
+  const link = h('input', { class: 'input', id: 'setLink', type: 'url', name: 'quotes-link', autocomplete: 'off', inputmode: 'url', value: s.quotesLink, placeholder: 'https://chat.whatsapp.com/...' });
+  link.addEventListener('input', () => { s.quotesLink = link.value.trim(); saveSoon(); });
+  const body = h('div', {},
+    h('section', { class: 'group' }, h('p', { class: 'group-label' }, 'Weergave'), seg, bgRow),
+    h('section', { class: 'group' }, h('p', { class: 'group-label' }, 'Signalen'),
+      row('Geluid', 'Piepjes bij 2:00, 1:00, 0:30, 0:10 en overtime', switchBtn(s.sound, 'Geluid', v => { s.sound = v; save(); if (v) beep(1, 0.12, 990); })),
+      row('Trillen', 'Werkt op Android, niet op iPhone', switchBtn(s.vibrate, 'Trillen', v => { s.vibrate = v; save(); })),
+      row('Signaal testen', 'Knipperen, trillen en geluid', h('button', { class: 'btn', type: 'button', onclick: () => signal('short') }, 'Testen'))),
+    h('section', { class: 'group' }, h('p', { class: 'group-label' }, 'Debatformats'), fmtRows),
+    h('section', { class: 'group' }, h('p', { class: 'group-label' }, 'Contact'),
+      h('div', { class: 'field' }, h('label', { for: 'setPhone' }, 'Telefoonnummer jurycoördinator'), phone),
+      h('div', { class: 'field' }, h('label', { for: 'setLink' }, 'Link naar de quotes-groep'), link)),
+    h('section', { class: 'group' }, h('p', { class: 'group-label' }, 'App'),
+      row('Back-up maken', 'Instellingen en formats in één bestand', h('button', { class: 'btn', type: 'button', onclick: exportData }, 'Opslaan')),
+      row('Back-up terugzetten', 'Uit een eerder bestand', h('button', { class: 'btn', type: 'button', onclick: importData }, 'Kiezen')),
+      row('Diagnose', DIAG.length + ' meldingen', h('button', { class: 'btn', type: 'button', onclick: openDiag }, 'Bekijken')),
+      row('Versie', null, h('span', { class: 'sheet-sub' }, APP_VERSION))));
+  openSheet('Instellingen', body, [h('button', { class: 'btn primary', type: 'button', onclick: closeLayer }, 'Klaar')]);
+  const i = LAYERS.length - 1, inner = LAYERS[i];
+  LAYERS[i] = () => { save(); if (VIEW === null) render(); inner(); };
+}
+
+/* Formats aanpassen: slepen om de volgorde te wijzigen. */
+function openFormatEditor(key, onDone) {
+  const f = DB.formats[key];
+  const list = h('div', { class: 'turns' });
+  const sub = h('p', { class: 'sheet-sub' });
+  const changed = () => { sub.textContent = fmtSummary(f) + '. Geldt vanaf het volgende debat.'; saveSoon(); };
+  const numIn = (val, max, label, onset) => {
+    const el = h('input', { class: 'input num', type: 'number', inputmode: 'numeric', min: 0, max, value: val, 'aria-label': label });
+    el.addEventListener('change', () => onset(clamp(parseInt(el.value, 10) || 0, 0, max)));
+    return el;
+  };
+  const turnRow = (tu, i) => {
+    const name = h('input', { class: 'input', type: 'text', value: tu.name, 'aria-label': 'Naam van beurt ' + (i + 1), maxlength: 60, autocomplete: 'off' });
+    name.addEventListener('input', () => { tu.name = name.value.trim() || ROLES[tu.role]; changed(); });
+    const role = h('select', { class: 'input', 'aria-label': 'Rol van beurt ' + (i + 1) },
+      Object.entries(ROLES).map(([v, l]) => h('option', { value: v, selected: v === tu.role }, l)));
+    role.addEventListener('change', () => {
+      tu.role = role.value;
+      if (tu.role === 'open') tu.speakers = tu.speakers || OPEN_SPEAKERS; else delete tu.speakers;
+      changed(); draw();
+    });
+    const setDur = () => { const v = (parseInt(mi.value, 10) || 0) * 60 + (parseInt(se.value, 10) || 0); tu.sec = clamp(v, 5, 5999); mi.value = Math.floor(tu.sec / 60); se.value = String(tu.sec % 60).padStart(2, '0'); changed(); };
+    const mi = numIn(Math.floor(tu.sec / 60), 99, 'Minuten van beurt ' + (i + 1), setDur);
+    const se = numIn(String(tu.sec % 60).padStart(2, '0'), 59, 'Seconden van beurt ' + (i + 1), setDur);
+    const grip = h('button', { class: 'grip', type: 'button', 'aria-label': 'Beurt ' + (i + 1) + ' verslepen' }, icon('grip', 20));
+    const rowEl = h('div', { class: 'trow r-' + tu.role },
+      grip,
+      name,
+      h('button', { class: 'ib', type: 'button', 'aria-label': 'Beurt ' + (i + 1) + ' verwijderen', onclick: () => {
+        if (f.turns.length === 1) { toast('Er moet minstens één beurt overblijven'); return; }
+        const [gone] = f.turns.splice(i, 1);
+        changed(); draw();
+        toast(gone.name + ' verwijderd', () => { f.turns.splice(i, 0, gone); changed(); draw(); });
+      } }, icon('trash', 20)),
+      h('div', { class: 'tsub' }, h('i', { class: 'sw', 'aria-hidden': 'true' }), role, h('span', { class: 'dur' }, mi, ':', se),
+        tu.role === 'open' ? h('label', { class: 'dur' }, numIn(tu.speakers, 8, 'Sprekers per kant', v => { tu.speakers = clamp(v, 1, 8); changed(); }), 'sprekers') : null));
+    grip.addEventListener('pointerdown', e => startDrag(e, rowEl));
+    grip.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const j = i + (e.key === 'ArrowUp' ? -1 : 1);
+      if (j < 0 || j >= f.turns.length) return;
+      const [m] = f.turns.splice(i, 1); f.turns.splice(j, 0, m); changed(); draw();
+      list.children[j].querySelector('.grip').focus();
+    });
+    return rowEl;
+  };
+  const draw = () => list.replaceChildren(...f.turns.map(turnRow));
+  function startDrag(e, row) {
+    e.preventDefault();
+    const rows = [...list.children], from = rows.indexOf(row);
+    const rects = rows.map(r => r.getBoundingClientRect());
+    const gap = rects.length > 1 ? rects[1].top - rects[0].bottom : 8;
+    const startY = e.clientY, step = rects[from].height + gap;
+    let to = from;
+    const grip = e.currentTarget;
+    grip.setPointerCapture(e.pointerId);
+    row.classList.add('dragging');
+    const move = ev => {
+      const dy = ev.clientY - startY;
+      row.style.transform = 'translateY(' + dy + 'px)';
+      const cy = rects[from].top + rects[from].height / 2 + dy;
+      to = from;
+      for (let j = 0; j < rects.length; j++) if (j !== from && cy > rects[j].top && cy < rects[j].bottom) to = j;
+      if (cy < rects[0].top) to = 0;
+      if (cy > rects[rects.length - 1].bottom) to = rects.length - 1;
+      rows.forEach((r, j) => {
+        if (r === row) return;
+        const shift = from < to && j > from && j <= to ? -step : from > to && j >= to && j < from ? step : 0;
+        r.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+      });
+    };
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      grip.removeEventListener('pointercancel', up);
+      rows.forEach(r => { r.style.transform = ''; });
+      row.classList.remove('dragging');
+      if (to !== from) { const [m] = f.turns.splice(from, 1); f.turns.splice(to, 0, m); changed(); }
+      draw();
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+    grip.addEventListener('pointercancel', up);
+  }
+  draw();
+  changed();
+  const legend = h('div', { class: 'legend', 'aria-hidden': 'true' }, Object.entries(ROLES).map(([v, l]) => h('span', { class: 'r-' + v }, h('i', {}), l)));
+  const body = h('div', {}, sub, legend, list,
+    h('div', { class: 'row2', style: 'margin-top:12px' },
+      h('button', { class: 'btn', type: 'button', onclick: () => {
+        f.turns.push({ id: uid(), name: 'Nieuwe beurt', role: 'prop', sec: 180 }); changed(); draw();
+        const last = list.lastElementChild; last.scrollIntoView({ block: 'nearest' }); last.querySelector('input').select();
+      } }, icon('plus', 20), 'Beurt erbij'),
+      h('button', { class: 'btn', type: 'button', onclick: async () => {
+        if (!(await confirmSheet(f.name + ' terugzetten?', 'Terugzetten', true, 'De sprekers en tijden worden weer zoals in het origineel.'))) return;
+        f.turns = defaultFormat(key).turns; changed(); draw();
+      } }, icon('reset', 20), 'Standaard')));
+  const sheet = openSheet(f.name + ' aanpassen', body, [h('button', { class: 'btn primary', type: 'button', onclick: closeLayer }, 'Klaar')]);
+  const i = LAYERS.length - 1, inner = LAYERS[i];
+  LAYERS[i] = () => { save(); if (onDone) onDone(); inner(); };
+  return sheet;
+}
+
+/* Back-up maken en terugzetten. */
+function exportData() {
+  save();
+  const name = APP_ID + '-backup-' + dayKey() + '.json';
+  const out = Object.assign({}, DB, { active: null });
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  let file = null;
+  try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { file = null; }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: APP_NAME + ' back-up' })
+      .then(() => diag('Back-up gedeeld'))
+      .catch(e => { if (!e || e.name !== 'AbortError') downloadBlob(blob, name); });
+    return;
+  }
+  downloadBlob(blob, name);
+}
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('Back-up opgeslagen in Downloads');
+  diag('Back-up gedownload: ' + name);
+}
+function importData() {
+  const input = h('input', { type: 'file', accept: 'application/json,.json' });
+  input.addEventListener('change', async () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    try {
+      const data = normalize(JSON.parse(await f.text()));
+      if (!(await confirmSheet('Back-up terugzetten?', 'Terugzetten', true, 'Dit vervangt alle instellingen en formats.'))) return;
+      try { localStorage.setItem(LS_KEY + '.voor-terugzetten', JSON.stringify(DB)); } catch (e) { /* geen ruimte */ }
+      data.active = DB.active;
+      DB = data; save(); applyTheme(); applyBg();
+      toast('Back-up teruggezet'); diag('Back-up teruggezet uit ' + f.name);
+    } catch (e) { diag('Terugzetten mislukt: ' + e.message); toast('Dit bestand kan ik niet lezen'); }
+  });
+  input.click();
+}
+function openDiag() {
+  const info = [APP_NAME + ' ' + APP_VERSION, 'Data ' + DB.dataVersion + ', scherm ' + (VIEW || 'start'), navigator.userAgent];
+  const text = info.join('\n') + '\n\n' + (DIAG.length ? DIAG.slice().reverse().join('\n') : 'Nog geen meldingen.');
+  openSheet('Diagnose', h('div', { class: 'diag' }, text), [
+    h('button', { class: 'btn', type: 'button', onclick: forceUpdate }, 'Nieuwste versie'),
+    h('button', { class: 'btn', type: 'button', onclick: () => copyText(text) }, 'Kopiëren'),
+    h('button', { class: 'btn primary', type: 'button', onclick: closeLayer }, 'Klaar')
+  ]);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast('Gekopieerd'); }
+  catch (e) {
+    const ta = h('textarea', {}); ta.value = text; document.body.append(ta); ta.select();
+    try { document.execCommand('copy'); toast('Gekopieerd'); } catch (e2) { toast('Kopiëren lukte niet'); }
+    ta.remove();
+  }
+}
+/* Wist alleen de eigen caches en de eigen service worker, niet die van zijn andere apps. */
+async function forceUpdate() {
+  try {
+    if (typeof caches !== 'undefined') {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(k => k.startsWith(APP_ID + '-')).map(k => caches.delete(k)));
+    }
+    if (navigator.serviceWorker) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.filter(r => new URL(r.scope).pathname === BASE).map(r => r.unregister()));
+    }
+    diag('Eigen caches gewist, opnieuw laden');
+    location.reload();
+  } catch (e) { diag('Forceren mislukt: ' + e.message); toast('Dat lukte niet'); }
+}
+
+/* Updates: een nieuwe versie geeft een melding met Vernieuwen. */
+function setupServiceWorker() {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') { diag('Service worker niet beschikbaar in deze omgeving'); return; }
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) { reloading = true; location.reload(); }
+  });
+  navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE }).then(reg => {
+    const offer = worker => {
+      $('#update').classList.add('show');
+      $('#btnUpdate').onclick = () => worker.postMessage({ type: 'SKIP_WAITING' });
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); });
+    });
+    setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+  }).catch(e => diag('Service worker: ' + e.message));
+}
+
+function init() {
+  load();
+  applyTheme();
+  applyBg();
+  if (DB.active) {
+    // Signalen die al voorbij zijn niet opnieuw afgeven na herladen.
+    const a = DB.active, tu = a.turns[a.idx];
+    if (tu) checkSignals(a, tu.sec * 1000 - elapsed(a), tu.sec * 1000, true);
+  }
+  render();
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  if (mq.addEventListener) mq.addEventListener('change', () => { if (DB.settings.theme === 'system') applyTheme(); });
+  history.replaceState({ laag: 0 }, '');
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { if (saveTimer) save(); }
+    else if (VIEW === 'timer') { requestWake(); tick(); }
+  });
+  persist();
+  setupServiceWorker();
+  diag(APP_NAME + ' ' + APP_VERSION + ' gestart');
+}
+init();
+</script>
+</body>
+</html>

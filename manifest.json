@@ -1,0 +1,18 @@
+{
+  "name": "DebatUnie Debat Tool",
+  "short_name": "Debat Tool",
+  "description": "Timer en jurytool voor Hogerhuis- en Middenhuisdebatten van de DebatUnie",
+  "lang": "nl",
+  "id": "/debattool/",
+  "start_url": "/debattool/",
+  "scope": "/debattool/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1330",
+  "theme_color": "#0b1330",
+  "icons": [
+    { "src": "/debattool/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/debattool/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/debattool/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
