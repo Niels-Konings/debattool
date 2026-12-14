@@ -52,7 +52,7 @@
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --bg:#0d1a45; --grid:#1d2d66; --ink:#f4f6fb; --ink-2:#c9d2f0; --muted:#a8b5de;
-    --surface:#1b2b63; --surface-2:#243672; --hub:#27469c; --line:#2c3d7a;
+    --surface:#1b2b63; --surface-2:#243672; --hub:#c8d6ff; --line:#2c3d7a;
     --tile-shadow:#dfe6ff; --btn-edge:#f4f6fb; --btn-shadow:#000a2e;
     --focus:#9fd0ff; --scrim:rgb(0 5 25 / .7); --veil:rgb(13 26 69 / .78); --glass:rgb(27 43 99 / .9);
     --tint-amount:14%;
@@ -61,7 +61,7 @@
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#0d1a45; --grid:#1d2d66; --ink:#f4f6fb; --ink-2:#c9d2f0; --muted:#a8b5de;
-  --surface:#1b2b63; --surface-2:#243672; --hub:#27469c; --line:#2c3d7a;
+  --surface:#1b2b63; --surface-2:#243672; --hub:#c8d6ff; --line:#2c3d7a;
   --tile-shadow:#dfe6ff; --btn-edge:#f4f6fb; --btn-shadow:#000a2e;
   --focus:#9fd0ff; --scrim:rgb(0 5 25 / .7); --veil:rgb(13 26 69 / .78); --glass:rgb(27 43 99 / .9);
   --tint-amount:14%;
@@ -300,7 +300,7 @@ button.hex:active{transform:translate(3px,3px)}
 .stepper{display:flex;align-items:center;gap:var(--space-sm)}
 .stepper .val{min-width:3.2ch;text-align:center;font-size:var(--text-2xl);font-weight:800}
 .stepper .sq{border-radius:50%}
-.diag{font-family:var(--font-mono);font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-2);border-radius:var(--radius-sm);padding:var(--space-sm);max-height:40vh;overflow:clip}
+.version{margin-top:auto;text-align:center;font-size:var(--text-xs);font-weight:700;color:var(--muted)}
 .turns{display:flex;flex-direction:column;gap:var(--space-xs)}
 .trow{display:flex;align-items:center;gap:var(--space-2xs);min-height:46px;border-radius:var(--radius-sm);border:2px solid var(--btn-edge);background:var(--surface);box-shadow:3px 3px 0 var(--btn-shadow);transition:transform var(--dur-short) var(--ease-out)}
 .trow.dragging{transition:none;z-index:var(--z-raised);position:relative}
@@ -352,7 +352,7 @@ button.hex:active{transform:translate(3px,3px)}
 /* Vast per app. APP_VERSION gaat bij elke oplevering omhoog, samen met sw.js. */
 const APP_ID = 'debattool';
 const APP_NAME = 'DebatUnie Debat Tool';
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.2.1';
 const BASE = '/debattool/';
 const LS_KEY = APP_ID + '.data';
 const DIAG_KEY = APP_ID + '.diag';
@@ -690,7 +690,10 @@ function flash() {
 function signal(kind) {
   const long = kind === 'long';
   flash();
-  if (DB.settings.vibrate && navigator.vibrate) { try { navigator.vibrate(long ? [500, 150, 500, 150, 500] : [200, 120, 200, 120, 200]); } catch (e) { /* niet ondersteund */ } }
+  if (DB.settings.vibrate && navigator.vibrate) {
+    try { if (!navigator.vibrate(long ? [500, 150, 500, 150, 500] : [200, 120, 200, 120, 200])) diag('Trillen geweigerd door de browser'); }
+    catch (e) { diag('Trillen: ' + e.message); }
+  }
   if (DB.settings.sound) beep(3, long ? 0.5 : 0.18, long ? 660 : 990);
 }
 addEventListener('pointerdown', () => { if (DB.settings.sound) audio(); }, { passive: true });
@@ -1237,7 +1240,7 @@ function openPage(title, content, onClose) {
 let SET_TAB = 'weergave';
 function openSettings() {
   const s = DB.settings;
-  const tabs = [['weergave', 'Weergave'], ['signalen', 'Signalen'], ['debat', 'Debat'], ['overig', 'Overig']];
+  const tabs = [['weergave', 'Weergave'], ['signalen', 'Signalen'], ['debat', 'Debat'], ['contact', 'Contact']];
   const tabRow = h('div', { class: 'tabs', role: 'tablist' });
   const body = h('div', { class: 'page-body' });
   const row = (title, sub, control) => h('div', { class: 'srow' }, h('div', { class: 't' }, title, sub ? h('small', {}, sub) : null), control);
@@ -1259,11 +1262,11 @@ function openSettings() {
     },
     signalen: () => [h('section', { class: 'card panel' },
       row('Geluid', 'Bij 2:00, 1:00, 0:30, 0:10 en overtime', switchBtn(s.sound, 'Geluid', v => { s.sound = v; save(); if (v) beep(1, 0.12, 990); })),
-      row('Trillen', 'Niet op iPhone', switchBtn(s.vibrate, 'Trillen', v => { s.vibrate = v; save(); })),
+      row('Trillen', 'Telefoon op trillen, niet op stil', switchBtn(s.vibrate, 'Trillen', v => { s.vibrate = v; save(); })),
       row('Signaal testen', null, h('button', { class: 'btn', type: 'button', onclick: () => signal('short') }, 'Testen')))],
     debat: () => [h('section', { class: 'card panel' }, ...Object.keys(FORMAT_DEFAULTS).map(key =>
       row(DB.formats[key].name, fmtSummary(DB.formats[key]), h('button', { class: 'btn', type: 'button', onclick: () => openFormatEditor(key, drawBody) }, 'Aanpassen'))))],
-    overig: () => {
+    contact: () => {
       const phone = h('input', { class: 'input', id: 'setPhone', type: 'tel', name: 'telefoon', autocomplete: 'off', inputmode: 'tel', value: s.phone });
       phone.addEventListener('input', () => { s.phone = phone.value.trim(); saveSoon(); });
       const link = h('input', { class: 'input', id: 'setLink', type: 'url', name: 'quotes-link', autocomplete: 'off', inputmode: 'url', value: s.quotesLink, placeholder: 'https://chat.whatsapp.com/...' });
@@ -1272,11 +1275,7 @@ function openSettings() {
         h('section', { class: 'card panel' },
           h('div', { class: 'field' }, h('label', { for: 'setPhone' }, 'Nummer jurycoördinator'), phone),
           h('div', { class: 'field' }, h('label', { for: 'setLink' }, 'Link quotes-groep'), link)),
-        h('section', { class: 'card panel' },
-          row('Back-up maken', null, h('button', { class: 'btn', type: 'button', onclick: exportData }, 'Opslaan')),
-          row('Back-up terugzetten', null, h('button', { class: 'btn', type: 'button', onclick: importData }, 'Kiezen')),
-          row('Diagnose', DIAG.length + ' meldingen', h('button', { class: 'btn', type: 'button', onclick: openDiag }, 'Bekijken')),
-          row('Versie', null, h('span', { class: 'sheet-sub', style: 'margin:0' }, APP_VERSION)))];
+        h('p', { class: 'version' }, 'Versie ' + APP_VERSION)];
     }
   };
   const drawTabs = () => tabRow.replaceChildren(...tabs.map(([k, l]) => h('button', {
@@ -1413,80 +1412,6 @@ function openTurnSheet(f, i, onDone) {
   ]);
   const k = LAYERS.length - 1, inner = LAYERS[k];
   LAYERS[k] = () => { onDone(); inner(); };
-}
-
-/* Back-up maken en terugzetten. */
-function exportData() {
-  save();
-  const name = APP_ID + '-backup-' + dayKey() + '.json';
-  const out = Object.assign({}, DB, { active: null });
-  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
-  let file = null;
-  try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { file = null; }
-  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-    navigator.share({ files: [file], title: APP_NAME + ' back-up' })
-      .then(() => diag('Back-up gedeeld'))
-      .catch(e => { if (!e || e.name !== 'AbortError') downloadBlob(blob, name); });
-    return;
-  }
-  downloadBlob(blob, name);
-}
-function downloadBlob(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast('Back-up opgeslagen in Downloads');
-  diag('Back-up gedownload: ' + name);
-}
-function importData() {
-  const input = h('input', { type: 'file', accept: 'application/json,.json' });
-  input.addEventListener('change', async () => {
-    const f = input.files && input.files[0];
-    if (!f) return;
-    try {
-      const data = normalize(JSON.parse(await f.text()));
-      if (!(await confirmSheet('Back-up terugzetten?', 'Terugzetten', true, 'Dit vervangt alle instellingen en formats.'))) return;
-      try { localStorage.setItem(LS_KEY + '.voor-terugzetten', JSON.stringify(DB)); } catch (e) { /* geen ruimte */ }
-      data.active = DB.active;
-      DB = data; save(); applyTheme(); applyBg();
-      toast('Back-up teruggezet'); diag('Back-up teruggezet uit ' + f.name);
-    } catch (e) { diag('Terugzetten mislukt: ' + e.message); toast('Dit bestand kan ik niet lezen'); }
-  });
-  input.click();
-}
-function openDiag() {
-  const info = [APP_NAME + ' ' + APP_VERSION, 'Data ' + DB.dataVersion + ', scherm ' + (VIEW || 'start'), navigator.userAgent];
-  const text = info.join('\n') + '\n\n' + (DIAG.length ? DIAG.slice().reverse().join('\n') : 'Nog geen meldingen.');
-  const shown = info.join('\n') + '\n\n' + (DIAG.length ? DIAG.slice(-12).reverse().join('\n') : 'Nog geen meldingen.');
-  openSheet('Diagnose', h('div', { class: 'diag' }, shown), [
-    h('button', { class: 'btn', type: 'button', onclick: forceUpdate }, 'Nieuwste versie'),
-    h('button', { class: 'btn', type: 'button', onclick: () => copyText(text) }, 'Kopiëren'),
-    h('button', { class: 'btn primary', type: 'button', onclick: closeLayer }, 'Klaar')
-  ]);
-}
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); toast('Gekopieerd'); }
-  catch (e) {
-    const ta = h('textarea', {}); ta.value = text; document.body.append(ta); ta.select();
-    try { document.execCommand('copy'); toast('Gekopieerd'); } catch (e2) { toast('Kopiëren lukte niet'); }
-    ta.remove();
-  }
-}
-/* Wist alleen de eigen caches en de eigen service worker, niet die van zijn andere apps. */
-async function forceUpdate() {
-  try {
-    if (typeof caches !== 'undefined') {
-      const keys = await caches.keys();
-      await Promise.all(keys.filter(k => k.startsWith(APP_ID + '-')).map(k => caches.delete(k)));
-    }
-    if (navigator.serviceWorker) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.filter(r => new URL(r.scope).pathname === BASE).map(r => r.unregister()));
-    }
-    diag('Eigen caches gewist, opnieuw laden');
-    location.reload();
-  } catch (e) { diag('Forceren mislukt: ' + e.message); toast('Dat lukte niet'); }
 }
 
 /* Updates: een nieuwe versie geeft een melding met Vernieuwen. */
