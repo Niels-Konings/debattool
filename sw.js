@@ -1,13 +1,13 @@
 /* Service worker. APP_ID en APP_VERSION moeten gelijk zijn aan die in index.html. */
 const APP_ID = 'debattool';
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 const CACHE = APP_ID + '-' + APP_VERSION;
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './fonts/antonio.woff2',
-  './fonts/hanken-grotesk.woff2',
+  './fonts/bricolage.woff2',
+  './icons/logo.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
