@@ -42,7 +42,7 @@
   --bg:#f3f5fd; --grid:#e1e6f6; --ink:#0b1430; --ink-2:#3b4566; --muted:#525b79;
   --surface:#ffffff; --surface-2:#e8edfb; --hub:#eaf0ff; --line:#d5dcf0;
   --tile-edge:#0b1430; --tile-shadow:#0b1430; --btn-edge:#0b1430; --btn-shadow:#0b1430;
-  --focus:#2b55d6; --warn:#ffe14d;
+  --focus:#2b55d6; --warn:#fff23a;
   --scrim:rgb(11 20 48 / .55); --veil:rgb(243 245 253 / .8); --glass:rgb(255 255 255 / .9);
   --tint-amount:9%;
   --confetti-1:#2f9a3c; --confetti-2:#2b55d6; --confetti-3:#1786a3; --confetti-4:#f5bd2e;
@@ -107,8 +107,8 @@ img,svg{display:block}
 :root[data-role] .tint{opacity:1}
 :root[data-over] .tint{background:var(--red);opacity:1}
 .flash{position:fixed;inset:0;z-index:var(--z-flash);pointer-events:none;background:var(--warn);opacity:0}
-.flash.go{animation:flash 1.3s linear}
-@keyframes flash{0%,30%,63%,100%{opacity:0}12%,45%,78%{opacity:.85}}
+.flash.fire{animation:flash 1.3s linear}
+@keyframes flash{0%,30%,63%,100%{opacity:0}12%,45%,78%{opacity:.95}}
 
 .app{position:relative;z-index:1;max-width:520px;margin:0 auto;height:100dvh}
 :root[data-over] .app{color:var(--on-color)}
@@ -259,7 +259,8 @@ button.hex:active{transform:translate(3px,3px)}
 .done h2{font-size:clamp(2.5rem,12vw,3.5rem)}
 .done .lead{font-size:var(--text-lg);font-weight:700;color:var(--ink-2)}
 .quote{margin:0;padding:var(--space-lg) var(--space-md) var(--space-md);border-radius:var(--radius-lg);text-align:left}
-.quote .qmark{font-size:3.5rem;font-weight:800;line-height:.5;height:.4em;color:var(--green)}
+.quote .qhead{display:flex;align-items:center;gap:var(--space-xs);margin-bottom:var(--space-sm);font-size:var(--text-sm);font-weight:800;color:var(--muted)}
+.quote .qmark{font-size:2.75rem;font-weight:800;line-height:1;height:.5em;margin-top:-.25em;color:var(--green)}
 .quote p{font-size:var(--text-lg);font-weight:700;line-height:1.35}
 .quote cite{display:block;margin-top:var(--space-sm);font-style:normal;font-size:var(--text-sm);font-weight:800;color:var(--muted)}
 .btns{display:flex;flex-direction:column;gap:var(--space-sm)}
@@ -332,7 +333,7 @@ button.hex:active{transform:translate(3px,3px)}
   *,*::before,*::after{transition-duration:.01ms!important;scroll-behavior:auto!important}
   .pulse{animation:none}
   .confetti{display:none}
-  .flash.go{animation:flash 1.3s steps(1,end)}
+  .flash.fire{animation:flash 1.3s steps(1,end)}
 }
 .big{min-height:64px;border-radius:var(--radius-lg);font-size:var(--text-lg);font-weight:800}
 </style>
@@ -352,7 +353,7 @@ button.hex:active{transform:translate(3px,3px)}
 /* Vast per app. APP_VERSION gaat bij elke oplevering omhoog, samen met sw.js. */
 const APP_ID = 'debattool';
 const APP_NAME = 'DebatUnie Debat Tool';
-const APP_VERSION = '0.2.1';
+const APP_VERSION = '0.2.2';
 const BASE = '/debattool/';
 const LS_KEY = APP_ID + '.data';
 const DIAG_KEY = APP_ID + '.diag';
@@ -685,7 +686,7 @@ function beep(n, len, freq) {
 }
 function flash() {
   const f = $('#flash');
-  f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  f.classList.remove('fire'); void f.offsetWidth; f.classList.add('fire');
 }
 function signal(kind) {
   const long = kind === 'long';
@@ -694,7 +695,7 @@ function signal(kind) {
     try { if (!navigator.vibrate(long ? [500, 150, 500, 150, 500] : [200, 120, 200, 120, 200])) diag('Trillen geweigerd door de browser'); }
     catch (e) { diag('Trillen: ' + e.message); }
   }
-  if (DB.settings.sound) beep(3, long ? 0.5 : 0.18, long ? 660 : 990);
+  if (DB.settings.sound) beep(1, long ? 0.6 : 0.25, long ? 660 : 990);
 }
 addEventListener('pointerdown', () => { if (DB.settings.sound) audio(); }, { passive: true });
 
@@ -1194,7 +1195,7 @@ function screenDone() {
       h('h2', {}, 'Debat afgerond!'),
       h('p', { class: 'lead' }, 'Lekker bezig! Het debat is voorbij.'),
       h('figure', { class: 'quote panel' },
-        h('div', { class: 'qmark', 'aria-hidden': 'true' }, '“'),
+        h('div', { class: 'qhead' }, h('span', { class: 'qmark', 'aria-hidden': 'true' }, '“'), h('span', {}, 'Willekeurige quote')),
         h('p', {}, text),
         who ? h('cite', {}, who) : null),
       h('div', { class: 'btns' },
@@ -1206,13 +1207,13 @@ function launchConfetti() {
   const box = $('#confetti');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { box.replaceChildren(); return; }
   const parts = [];
-  for (let i = 0; i < 100; i++) {
-    const d = 4 + Math.random() * 4, delay = Math.random() * 3;
+  for (let i = 0; i < 220; i++) {
+    const d = 5 + Math.random() * 4, delay = i < 70 ? Math.random() * 2 : 2 + Math.random() * 14;
     parts.push(h('span', { class: 'cf c' + (i % 8 + 1) + (i % 2 ? ' round' : ''),
       style: 'left:' + (Math.random() * 100).toFixed(1) + '%;--d:' + d.toFixed(2) + 's;--delay:' + delay.toFixed(2) + 's;--dx:' + Math.round(Math.random() * 120 - 60) + 'px;--rot:' + Math.round(360 + Math.random() * 720) + 'deg;width:' + Math.round(7 + Math.random() * 7) + 'px;height:' + Math.round(7 + Math.random() * 7) + 'px' }));
   }
   box.replaceChildren(...parts);
-  setTimeout(() => { if (VIEW !== 'done') box.replaceChildren(); }, 12000);
+  setTimeout(() => { if (VIEW !== 'done') box.replaceChildren(); }, 26000);
 }
 
 /* Instellingen: een eigen pagina met tabbladen, alles op één scherm */
